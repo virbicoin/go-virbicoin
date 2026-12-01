@@ -69,7 +69,7 @@ var (
 		IstanbulBlock:       big.NewInt(500000000),
 		MuirGlacierBlock:    nil,
 		QuicheBlock:         big.NewInt(4200000),  // VirBiCoin reward reduction: 7 VBC (Quiche)
-		MicheBlock:          big.NewInt(6300000),  // VirBiCoin reward reduction: 6 VBC (Miche)
+		MicheBlock:          big.NewInt(6300000),  // VirBiCoin reward reduction: 6 VBC, difficulty bomb removed (Miche)
 		RuskBlock:           big.NewInt(8400000),  // VirBiCoin reward reduction: 5 VBC (Rusk)
 		CelestiaBlock:       big.NewInt(10500000), // VirBiCoin reward reduction: 4 VBC (Celestia)
 		MafuyuBlock:         big.NewInt(12600000), // VirBiCoin reward reduction: 3 VBC (Mafuyu)
@@ -332,7 +332,7 @@ type ChainConfig struct {
 
 	// VirBiCoin block reward reduction forks (VRChat avatar series, release order)
 	QuicheBlock   *big.Int `json:"quicheBlock,omitempty"`   // Quiche fork: reward 8 -> 7 VBC at block 4,200,000
-	MicheBlock    *big.Int `json:"micheBlock,omitempty"`    // Miche fork: reward 7 -> 6 VBC at block 6,300,000
+	MicheBlock    *big.Int `json:"micheBlock,omitempty"`    // Miche fork: reward 7 -> 6 VBC and no difficulty bomb from block 6,300,000
 	RuskBlock     *big.Int `json:"ruskBlock,omitempty"`     // Rusk fork: reward 6 -> 5 VBC at block 8,400,000
 	CelestiaBlock *big.Int `json:"celestiaBlock,omitempty"` // Celestia fork: reward 5 -> 4 VBC at block 10,500,000
 	MafuyuBlock   *big.Int `json:"mafuyuBlock,omitempty"`   // Mafuyu fork: reward 4 -> 3 VBC at block 12,600,000
@@ -430,6 +430,13 @@ func (c *ChainConfig) IsConstantinople(num *big.Int) bool {
 // IsMuirGlacier returns whether num is either equal to the Muir Glacier (EIP-2384) fork block or greater.
 func (c *ChainConfig) IsMuirGlacier(num *big.Int) bool {
 	return isForked(c.MuirGlacierBlock, num)
+}
+
+// IsMiche returns whether num is either equal to the VirBiCoin Miche fork block or greater. The
+// fork removes the difficulty bomb (consensus/ethash CalcDifficulty); its reward step (7 -> 6 VBC)
+// follows from the reduction schedule in consensus/ethash calcBlockReward.
+func (c *ChainConfig) IsMiche(num *big.Int) bool {
+	return isForked(c.MicheBlock, num)
 }
 
 // IsPetersburg returns whether num is either

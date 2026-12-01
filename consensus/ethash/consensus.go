@@ -54,6 +54,14 @@ var (
 	MinimumBlockReward      = big.NewInt(1e+18)   // Minimum reward: 1 VBC
 	OneVBC                  = big.NewInt(1e+18)   // 1 VBC in wei
 
+	// calcDifficultyMiche is the difficulty adjustment algorithm from the VirBiCoin Miche fork
+	// (block 6,300,000) on: the Constantinople rules without the exponential factor. The fork
+	// removes the difficulty bomb, which would otherwise slow the chain from about block 7,400,000
+	// and keep it from reaching the Celestia fork (10,500,000). Before the fork the bomb adds at most
+	// 2^11 to a difficulty in the billions, so the chain never feels it. open-virbicoin removes it at
+	// the same block (bombDefuseTransition in its chainspec).
+	calcDifficultyMiche = makeDifficultyCalculator(nil)
+
 	// calcDifficultyEip2384 is the difficulty adjustment algorithm as specified by EIP 2384.
 	// It offsets the bomb 4M blocks from Constantinople, so in total 9M blocks.
 	// Specification EIP-2384: https://eips.ethereum.org/EIPS/eip-2384
@@ -324,6 +332,8 @@ func (ethash *Ethash) CalcDifficulty(chain consensus.ChainHeaderReader, time uin
 func CalcDifficulty(config *params.ChainConfig, time uint64, parent *types.Header) *big.Int {
 	next := new(big.Int).Add(parent.Number, big1)
 	switch {
+	case config.IsMiche(next):
+		return calcDifficultyMiche(time, parent)
 	case config.IsMuirGlacier(next):
 		return calcDifficultyEip2384(time, parent)
 	case config.IsConstantinople(next):
@@ -347,13 +357,17 @@ var (
 	bigMinus99    = big.NewInt(-99)
 )
 
-// makeDifficultyCalculator creates a difficultyCalculator with the given bomb-delay.
+// makeDifficultyCalculator creates a difficultyCalculator with the given bomb-delay; a nil
+// delay leaves the bomb out (VirBiCoin from the Miche fork on).
 // the difficulty is calculated with Byzantium rules, which differs from Homestead in
 // how uncles affect the calculation
 func makeDifficultyCalculator(bombDelay *big.Int) func(time uint64, parent *types.Header) *big.Int {
 	// Note, the calculations below looks at the parent number, which is 1 below
 	// the block number. Thus we remove one from the delay given
-	bombDelayFromParent := new(big.Int).Sub(bombDelay, big1)
+	var bombDelayFromParent *big.Int
+	if bombDelay != nil {
+		bombDelayFromParent = new(big.Int).Sub(bombDelay, big1)
+	}
 	return func(time uint64, parent *types.Header) *big.Int {
 		// https://github.com/ethereum/EIPs/issues/100.
 		// algorithm:
@@ -388,6 +402,9 @@ func makeDifficultyCalculator(bombDelay *big.Int) func(time uint64, parent *type
 		// minimum difficulty can ever be (before exponential factor)
 		if x.Cmp(params.MinimumDifficulty) < 0 {
 			x.Set(params.MinimumDifficulty)
+		}
+		if bombDelayFromParent == nil {
+			return x
 		}
 		// calculate a fake block number for the ice-age delay
 		// Specification: https://eips.ethereum.org/EIPS/eip-1234
