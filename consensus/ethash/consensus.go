@@ -46,7 +46,7 @@ var (
 	allowedFutureBlockTimeSeconds = int64(15)         // Max seconds from current time allowed for blocks, before they're considered future blocks
 
 	// VirBiCoin reward reduction parameters
-	// Reward decreases by 1 VBC every 2,100,000 blocks (about 10 months at 12 s/block; mainnet has averaged about 13.4 s, so about 11 months)
+	// Reward decreases by 1 VBC every 2,100,000 blocks (about 11 months at the mainnet average of about 13.4 s per block; there is no target block time)
 	// First reduction at block 4,200,000, then every 2,100,000 blocks
 	// Schedule: 8 -> 7 -> 6 -> 5 -> 4 -> 3 -> 2 -> 1 VBC (minimum 1 VBC)
 	RewardReductionInterval = big.NewInt(2100000) // Reduce reward every 2,100,000 blocks
@@ -622,7 +622,7 @@ var (
 )
 
 // calcBlockReward calculates the block reward with gradual reduction schedule.
-// First reduction at block 4,200,000, then every 2,100,000 blocks (about 10 months at 12 s/block; mainnet has averaged about 13.4 s, so about 11 months).
+// First reduction at block 4,200,000, then every 2,100,000 blocks (about 11 months at the mainnet average of about 13.4 s per block).
 // Reward schedule:
 //   - Block 0 - 4,199,999: 8 VBC
 //   - Block 4,200,000 - 6,299,999: 7 VBC
