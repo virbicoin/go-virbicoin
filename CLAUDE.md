@@ -59,6 +59,9 @@ CGO と C コンパイラが必要です（secp256k1、leveldb などで使用�
   （`VersionMajor` / `VersionMinor` / `VersionPatch`）。
 - ブートノードは `params/bootnodes.go` に記載。
 - ジェネシス設定は `assets/genesis.json` にある。
+- 報酬の減額（Quiche 4.2M〜Lumina 16.8M）は `consensus/ethash` の `calcBlockReward` が定数で計算する。`params/config.go` の `QuicheBlock` などの `*Block` は、フォーク ID（`core/forkid` が `*Block` をすべて数える）と表示のためにある
+- **難易度ボム**: Constantinople の式（`makeDifficultyCalculator(5000000)`。ボムは 5,200,000 から効き始める）。**Miche（6,300,000）で取り除く**（2026-12-02 にユーザーが決定。`IsMiche` → `calcDifficultyMiche` = `makeDifficultyCalculator(nil)`。open-virbicoin はチェーンスペックの `bombDefuseTransition: 0x602160`）。残すと 7,400,000 あたりから遅くなり、PoS 移行の Celestia（10,500,000）に届かなかった。Miche より前のボムは最大 2^11 で影響なし。フォーク ID は変わらない（6,300,000 は報酬の境目としてもともとフォーク）。**新しいフォークのブロックを足すときは、open-virbicoin がそのブロックをフォーク ID に数えるかを必ず確かめる**（ovbc はエンジンの `bombDefuseTransition` などを数えない。ずれると gvbc と ovbc のノードが互いに接続を拒む）。テスト `TestMicheRemovesTheBomb` は ovbc の `virbicoin_miche_removes_difficulty_bomb` と同じ値
+- `DurationLimit = 12`（`params/protocol_params.go`）は Frontier の式でしか使われない。コンセンサスの値なので変えない
 
 ## 関連サイト・ドキュメント
 
@@ -144,6 +147,11 @@ main 取り込み → stable 化コミット → タグ push → 既存ドラフ
 → main を次パッチ unstable に更新、までを一括で行います。`GITHUB_TOKEN` は
 `~/.gvbc_token.env` から自動で読み込まれます。
 
+release/X.Y の stable 化コミットと main のパッチ番号更新は、どちらも `params/version.go` の
+同じ const ブロックを書き換えるため、main の取り込みはこのファイルで毎回競合します
+（v1.9.40 では手で解決しました）。スクリプトは競合がこの 1 ファイルだけなら main 側を採用して
+続行し（直後の手順で stable に固定）、ほかのファイルが競合したらマージを取り消して止まります。
+
 ## CI
 
 継続的インテグレーションは GitHub Actions（`.github/workflows/go.yml`）で実行され
@@ -188,19 +196,23 @@ VirBiCoin エコシステムは以下のリポジトリで構成されていま�
 
 | リポジトリ | 役割 | ローカルパス | URL |
 |-----------|------|-------------|-----|
-| **virbicoin.com** | 公式 Web サイト（メインサイト） | `../virbicoin.com` | [github.com/virbicoin/virbicoin.com](https://github.com/virbicoin/virbicoin.com) |
+| **virbicoin.com** | 公式 Web サイト（メインサイト。private） | `../virbicoin.com` | [github.com/virbicoin/virbicoin.com](https://github.com/virbicoin/virbicoin.com) |
 | **go-virbicoin** ← 本リポジトリ | メインクライアント（Gvbc, Go 実装） | `../go-virbicoin` | [github.com/virbicoin/go-virbicoin](https://github.com/virbicoin/go-virbicoin) |
 | **open-virbicoin** | Rust クライアント（Ovbc, OpenEthereum フォーク） | `../open-virbicoin` | [github.com/virbicoin/open-virbicoin](https://github.com/virbicoin/open-virbicoin) |
+| **vbc-explorer** | ブロックチェーンエクスプローラー（DEX・Launchpad・ブリッジ画面を含む） | `../vbc-explorer` | [github.com/virbicoin/vbc-explorer](https://github.com/virbicoin/vbc-explorer) |
 | **vbc-stats** | ネットワーク統計ダッシュボード | `../vbc-stats` | [github.com/virbicoin/vbc-stats](https://github.com/virbicoin/vbc-stats) |
-| **vbc-explorer** | ブロックチェーンエクスプローラー | `../vbc-explorer` | [github.com/virbicoin/vbc-explorer](https://github.com/virbicoin/vbc-explorer) |
+| **vbc-stats-api** | VBC Stats 用ノードレポーター（組み込みレポーターのない Ovbc 向け） | `../vbc-stats-api` | [github.com/virbicoin/vbc-stats-api](https://github.com/virbicoin/vbc-stats-api) |
 | **vbc-pool** | マイニングプール | `../vbc-pool` | [github.com/virbicoin/vbc-pool](https://github.com/virbicoin/vbc-pool) |
-| **vbc-rpc** | RPC ノードステータス & JSON-RPC プロキシ | `../vbc-rpc` | [github.com/virbicoin/vbc-rpc](https://github.com/virbicoin/vbc-rpc) |
+| **vbc-rpc** | RPC ノードステータスページ（公開 RPC・WebSocket の案内） | `../vbc-rpc` | [github.com/virbicoin/vbc-rpc](https://github.com/virbicoin/vbc-rpc) |
 | **vbc-hash** | Ethash アルゴリズム実装（C/Go バインディング） | `../vbc-hash` | [github.com/virbicoin/vbc-hash](https://github.com/virbicoin/vbc-hash) |
 
-### 依存関係（go-virbicoin が中心）
+### 依存関係
 
-- **open-virbicoin**: 同一の VirBiCoin ネットワーク（chainId 329）に接続する代替クライアント（Ovbc, Rust 実装）。Gvbc とは別実装
-- **vbc-stats** → **go-virbicoin**: Gvbc ノードが eth-netstats-client プロトコルでブロック/統計データを送信
-- **vbc-explorer** → **go-virbicoin**: JSON-RPC 経由でブロックチェーンデータを取得
-- **vbc-pool** → **go-virbicoin**: マイニングプールが Gvbc ノードから作業を取得
-- **vbc-rpc** → **go-virbicoin**: RPC プロキシが Gvbc ノードにリクエストを中継
+- **go-virbicoin** と **open-virbicoin**: 同じ VirBiCoin ネットワーク（chainId 329）の 2 つのクライアント実装（Gvbc は Go、Ovbc は Rust）。報酬・フォークブロックなどコンセンサスに関わる変更は必ず両方に同時に入れる
+- **vbc-explorer** → ノードの JSON-RPC（Gvbc / Ovbc）。内部取引の索引は Parity 形式の `trace_transaction` を使うため Ovbc が必要（本番の explorer は Ovbc の IPC ソケットを読む）
+- **vbc-stats** ← Gvbc は組み込みの ethstats レポーター（`--ethstats`）で直接報告し、Ovbc は **vbc-stats-api** を介して報告する
+- **vbc-pool** → ノードの JSON-RPC（Gvbc / Ovbc。本番は両方）から作業を取得し、ブロックの確定と支払いを行う。シェアの検証は `proxy/miner.go` の純 Go 実装で、vbc-hash には依存しない
+- **vbc-rpc** → 各ノードの JSON-RPC（8329）に状態を問い合わせるだけ。公開 RPC（rpc.virbicoin.com）への POST は nginx がノードへ中継し、このアプリを通らない
+- **vbc-hash**: このワークスペースのどのリポジトリも import していない（Gvbc は `consensus/ethash`、vbc-pool は `proxy/miner.go` の自前実装）
+- **virbicoin.com**: 静的サイト（他リポジトリへのリンクのみ）
+- 公開リポジトリなので、private のリポジトリはこの表に載せていない（virbicoin.com は公開 Web サイトのソースとして載せる）。公開 README からは virbicoin.com の GitHub ではなく Web サイト（https://www.virbicoin.com）にリンクする

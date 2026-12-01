@@ -46,13 +46,21 @@ var (
 	allowedFutureBlockTimeSeconds = int64(15)         // Max seconds from current time allowed for blocks, before they're considered future blocks
 
 	// VirBiCoin reward reduction parameters
-	// Reward decreases by 1 VBC every 2,100,000 blocks (~2 years at 12s/block)
+	// Reward decreases by 1 VBC every 2,100,000 blocks (about 11 months at the mainnet average of about 13.4 s per block; there is no target block time)
 	// First reduction at block 4,200,000, then every 2,100,000 blocks
 	// Schedule: 8 -> 7 -> 6 -> 5 -> 4 -> 3 -> 2 -> 1 VBC (minimum 1 VBC)
-	RewardReductionInterval = big.NewInt(2100000)  // Reduce reward every 2,100,000 blocks
-	FirstReductionBlock     = big.NewInt(4200000)  // First reduction at block 4,200,000
-	MinimumBlockReward      = big.NewInt(1e+18)    // Minimum reward: 1 VBC
-	OneVBC                  = big.NewInt(1e+18)    // 1 VBC in wei
+	RewardReductionInterval = big.NewInt(2100000) // Reduce reward every 2,100,000 blocks
+	FirstReductionBlock     = big.NewInt(4200000) // First reduction at block 4,200,000
+	MinimumBlockReward      = big.NewInt(1e+18)   // Minimum reward: 1 VBC
+	OneVBC                  = big.NewInt(1e+18)   // 1 VBC in wei
+
+	// calcDifficultyMiche is the difficulty adjustment algorithm from the VirBiCoin Miche fork
+	// (block 6,300,000) on: the Constantinople rules without the exponential factor. The fork
+	// removes the difficulty bomb, which would otherwise slow the chain from about block 7,400,000
+	// and keep it from reaching the Celestia fork (10,500,000). Before the fork the bomb adds at most
+	// 2^11 to a difficulty in the billions, so the chain never feels it. open-virbicoin removes it at
+	// the same block (bombDefuseTransition in its chainspec).
+	calcDifficultyMiche = makeDifficultyCalculator(nil)
 
 	// calcDifficultyEip2384 is the difficulty adjustment algorithm as specified by EIP 2384.
 	// It offsets the bomb 4M blocks from Constantinople, so in total 9M blocks.
@@ -324,6 +332,8 @@ func (ethash *Ethash) CalcDifficulty(chain consensus.ChainHeaderReader, time uin
 func CalcDifficulty(config *params.ChainConfig, time uint64, parent *types.Header) *big.Int {
 	next := new(big.Int).Add(parent.Number, big1)
 	switch {
+	case config.IsMiche(next):
+		return calcDifficultyMiche(time, parent)
 	case config.IsMuirGlacier(next):
 		return calcDifficultyEip2384(time, parent)
 	case config.IsConstantinople(next):
@@ -347,13 +357,17 @@ var (
 	bigMinus99    = big.NewInt(-99)
 )
 
-// makeDifficultyCalculator creates a difficultyCalculator with the given bomb-delay.
+// makeDifficultyCalculator creates a difficultyCalculator with the given bomb-delay; a nil
+// delay leaves the bomb out (VirBiCoin from the Miche fork on).
 // the difficulty is calculated with Byzantium rules, which differs from Homestead in
 // how uncles affect the calculation
 func makeDifficultyCalculator(bombDelay *big.Int) func(time uint64, parent *types.Header) *big.Int {
 	// Note, the calculations below looks at the parent number, which is 1 below
 	// the block number. Thus we remove one from the delay given
-	bombDelayFromParent := new(big.Int).Sub(bombDelay, big1)
+	var bombDelayFromParent *big.Int
+	if bombDelay != nil {
+		bombDelayFromParent = new(big.Int).Sub(bombDelay, big1)
+	}
 	return func(time uint64, parent *types.Header) *big.Int {
 		// https://github.com/ethereum/EIPs/issues/100.
 		// algorithm:
@@ -388,6 +402,9 @@ func makeDifficultyCalculator(bombDelay *big.Int) func(time uint64, parent *type
 		// minimum difficulty can ever be (before exponential factor)
 		if x.Cmp(params.MinimumDifficulty) < 0 {
 			x.Set(params.MinimumDifficulty)
+		}
+		if bombDelayFromParent == nil {
+			return x
 		}
 		// calculate a fake block number for the ice-age delay
 		// Specification: https://eips.ethereum.org/EIPS/eip-1234
@@ -622,7 +639,7 @@ var (
 )
 
 // calcBlockReward calculates the block reward with gradual reduction schedule.
-// First reduction at block 4,200,000, then every 2,100,000 blocks (~2 years at 12s/block).
+// First reduction at block 4,200,000, then every 2,100,000 blocks (about 11 months at the mainnet average of about 13.4 s per block).
 // Reward schedule:
 //   - Block 0 - 4,199,999: 8 VBC
 //   - Block 4,200,000 - 6,299,999: 7 VBC
