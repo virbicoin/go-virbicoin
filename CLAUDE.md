@@ -59,6 +59,9 @@ CGO と C コンパイラが必要です（secp256k1、leveldb などで使用�
   （`VersionMajor` / `VersionMinor` / `VersionPatch`）。
 - ブートノードは `params/bootnodes.go` に記載。
 - ジェネシス設定は `assets/genesis.json` にある。
+- 報酬の減額（Quiche 4.2M〜Lumina 16.8M）は `consensus/ethash` の `calcBlockReward` が定数で計算する。`params/config.go` の `QuicheBlock` などの `*Block` は、フォーク ID（`core/forkid` が `*Block` をすべて数える）と表示のためにある
+- **難易度ボム**: Constantinople の式（`makeDifficultyCalculator(5000000)`。ボムは 5,200,000 から効き始める）。**Miche（6,300,000）で取り除く**（2026-12-02 にユーザーが決定。`IsMiche` → `calcDifficultyMiche` = `makeDifficultyCalculator(nil)`。open-virbicoin はチェーンスペックの `bombDefuseTransition: 0x602160`）。残すと 7,400,000 あたりから遅くなり、PoS 移行の Celestia（10,500,000）に届かなかった。Miche より前のボムは最大 2^11 で影響なし。フォーク ID は変わらない（6,300,000 は報酬の境目としてもともとフォーク）。**新しいフォークのブロックを足すときは、open-virbicoin がそのブロックをフォーク ID に数えるかを必ず確かめる**（ovbc はエンジンの `bombDefuseTransition` などを数えない。ずれると gvbc と ovbc のノードが互いに接続を拒む）。テスト `TestMicheRemovesTheBomb` は ovbc の `virbicoin_miche_removes_difficulty_bomb` と同じ値
+- `DurationLimit = 12`（`params/protocol_params.go`）は Frontier の式でしか使われない。コンセンサスの値なので変えない
 
 ## 関連サイト・ドキュメント
 
