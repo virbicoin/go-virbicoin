@@ -46,14 +46,14 @@ func TestCreation(t *testing.T) {
 				{0, ID{Hash: checksumToBytes(0xf5da9347), Next: 4200000}},
 				{4199999, ID{Hash: checksumToBytes(0xf5da9347), Next: 4200000}},
 				{4200000, ID{Hash: checksumToBytes(0xb1f5e1df), Next: 6300000}},
-				{6300000, ID{Hash: checksumToBytes(0xfeca00ef), Next: 8400000}},
+				{6300000, ID{Hash: checksumToBytes(0xfeca00ef), Next: 8400000}}, // Miche: reward step, bomb removal, Petersburg and Istanbul
 				{8400000, ID{Hash: checksumToBytes(0x4d19c844), Next: 10500000}},
 				{10500000, ID{Hash: checksumToBytes(0x2c145385), Next: 12600000}},
 				{12600000, ID{Hash: checksumToBytes(0x38365c02), Next: 14700000}},
 				{14700000, ID{Hash: checksumToBytes(0xcc3f4fb0), Next: 16800000}},
-				{16800000, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 100000000}},
-				{100000000, ID{Hash: checksumToBytes(0xb822c4ee), Next: 500000000}},
-				{500000000, ID{Hash: checksumToBytes(0x8277a1f9), Next: 0}},
+				{16800000, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 0}},
+				{100000000, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 0}}, // the old Petersburg and Istanbul blocks are no forks any more
+				{500000000, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 0}},
 			},
 		},
 		// Ropsten test cases
@@ -148,7 +148,13 @@ func TestValidation(t *testing.T) {
 		{8400001, ID{Hash: checksumToBytes(0x5cddc0e1), Next: 0}, ErrLocalIncompatibleOrStale},
 		{8399999, ID{Hash: checksumToBytes(0x5cddc0e1), Next: 0}, ErrLocalIncompatibleOrStale},
 		{8400001, ID{Hash: checksumToBytes(0xafec6b27), Next: 0}, ErrLocalIncompatibleOrStale},
-		{588888888, ID{Hash: checksumToBytes(0x8277a1f9), Next: 588888888}, ErrLocalIncompatibleOrStale},
+		{588888888, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 588888888}, ErrLocalIncompatibleOrStale},
+
+		// A node built before Istanbul moved to Miche still announces Petersburg at 100,000,000.
+		// Miche was already a fork block, so its fork ID matches until 100,000,000: it is cut off
+		// by invalid blocks from 6,300,000 on, not by the fork ID.
+		{16800001, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 100000000}, nil},
+		{100000000, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 100000000}, ErrLocalIncompatibleOrStale},
 		{8399999, ID{Hash: checksumToBytes(0xfeca00ef), Next: 8399999}, ErrLocalIncompatibleOrStale},
 	}
 	for i, tt := range tests {

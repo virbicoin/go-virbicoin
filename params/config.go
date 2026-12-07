@@ -65,8 +65,8 @@ var (
 		EIP158Block:         big.NewInt(0),
 		ByzantiumBlock:      big.NewInt(0),
 		ConstantinopleBlock: big.NewInt(0),
-		PetersburgBlock:     big.NewInt(100000000),
-		IstanbulBlock:       big.NewInt(500000000),
+		PetersburgBlock:     big.NewInt(6300000), // with Istanbul at Miche: EIP-1283 off, then EIP-2200
+		IstanbulBlock:       big.NewInt(6300000), // Istanbul at Miche (CHAINID, SELFBALANCE, EIP-2200, ...)
 		MuirGlacierBlock:    nil,
 		QuicheBlock:         big.NewInt(4200000),  // VirBiCoin reward reduction: 7 VBC (Quiche)
 		MicheBlock:          big.NewInt(6300000),  // VirBiCoin reward reduction: 6 VBC, difficulty bomb removed (Miche)
