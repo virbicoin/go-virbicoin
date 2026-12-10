@@ -42,6 +42,7 @@ var AppHelpFlagGroups = []flags.FlagGroup{
 			utils.SmartCardDaemonPathFlag,
 			utils.NetworkIdFlag,
 			utils.MainnetFlag,
+			utils.TestnetFlag,
 			utils.GoerliFlag,
 			utils.RinkebyFlag,
 			// TODO: Re-enable this when 2718/2930 is added

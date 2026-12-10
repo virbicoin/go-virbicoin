@@ -28,6 +28,13 @@ var MainnetBootnodes = []string{
 	"enode://5cbeac4421f1a882c73bbdfab43aa58980a780b317ec99837f28ba089bf2a2f775cc3a3769ababbffd48be6d81b172d91ae4b7303c3b2ee4f9611783d68524e7@203.76.244.131:28329",  // bootnode-starry-osaka-01
 }
 
+// TestnetBootnodes are the enode URLs of the P2P bootstrap nodes running on the
+// VirBiCoin Testnet (chain ID 3290). The list is empty for now: public testnet
+// bootnodes can be added here, together with the same entries in the "nodes" list
+// of open-virbicoin's virbicoin-testnet chainspec. Until then, pass a testnet node
+// with --bootnodes (there is no DNS node list for the testnet either).
+var TestnetBootnodes = []string{}
+
 // RopstenBootnodes are the enode URLs of the P2P bootstrap nodes running on the
 // Ropsten test network.
 var RopstenBootnodes = []string{}

@@ -41,6 +41,33 @@ func TestDefaultGenesisBlock(t *testing.T) {
 	}
 }
 
+// TestDefaultTestnetGenesis checks the built-in VirBiCoin Testnet genesis against the
+// public testnet (chain ID 3290): the hash must stay the one open-virbicoin's
+// virbicoin-testnet chainspec gives, or the two clients cannot peer.
+func TestDefaultTestnetGenesis(t *testing.T) {
+	genesis := DefaultTestnetGenesisBlock()
+	block := genesis.ToBlock(nil)
+	if block.Hash() != params.TestnetGenesisHash {
+		t.Errorf("wrong testnet genesis hash, got %v, want %v", block.Hash(), params.TestnetGenesisHash)
+	}
+	if want := common.HexToHash("0x653f32f8764deca7f0a4263f7cba4b6d5cb321a846e3af38b02b58610082c83c"); block.Hash() != want {
+		t.Errorf("testnet genesis hash changed, got %v, want %v", block.Hash(), want)
+	}
+	if id := genesis.Config.ChainID; id == nil || id.Uint64() != 3290 {
+		t.Errorf("wrong testnet chain ID, got %v, want 3290", id)
+	}
+	if cfg := genesis.configOrDefault(params.TestnetGenesisHash); cfg != params.VirbicoinTestnetChainConfig {
+		t.Errorf("wrong testnet config, got %v", cfg)
+	}
+	if cfg := (*Genesis)(nil).configOrDefault(params.TestnetGenesisHash); cfg != params.VirbicoinTestnetChainConfig {
+		t.Errorf("stored testnet genesis resolves to the wrong config, got %v", cfg)
+	}
+	balance, _ := new(big.Int).SetString("d3c21bcecceda1000000", 16)
+	if have := genesis.Alloc[common.HexToAddress("0x20832b8b6ad8c20b344b877b12d2d02dec846f56")].Balance; have == nil || have.Cmp(balance) != 0 {
+		t.Errorf("wrong faucet allocation, got %v, want %v", have, balance)
+	}
+}
+
 func TestSetupGenesis(t *testing.T) {
 	var (
 		customghash = common.HexToHash("0x89c99d90b79719238d2645c7642f2c9295246e80775b38cfd162b696817fbd50")

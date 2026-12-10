@@ -19,6 +19,7 @@ package forkid
 import (
 	"bytes"
 	"math"
+	"reflect"
 	"testing"
 
 	"github.com/virbicoin/go-virbicoin/common"
@@ -54,6 +55,19 @@ func TestCreation(t *testing.T) {
 				{16800000, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 0}},
 				{100000000, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 0}}, // the old Petersburg and Istanbul blocks are no forks any more
 				{500000000, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 0}},
+			},
+		},
+		// VirBiCoin Testnet (chain ID 3290): Petersburg and Istanbul at 1,000 and no reward
+		// steps, the same fork list as open-virbicoin's virbicoin-testnet chainspec.
+		{
+			params.VirbicoinTestnetChainConfig,
+			params.TestnetGenesisHash,
+			[]testcase{
+				{0, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 1000}},      // Unsynced
+				{999, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 1000}},    // Last Constantinople block
+				{1000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}},      // First Petersburg and Istanbul block
+				{4200000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}},   // The mainnet reward steps are no forks here
+				{100000000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}}, // Future
 			},
 		},
 		// Ropsten test cases
@@ -162,6 +176,61 @@ func TestValidation(t *testing.T) {
 		if err := filter(tt.id); err != tt.err {
 			t.Errorf("test %d: validation error mismatch: have %v, want %v", i, err, tt.err)
 		}
+	}
+}
+
+// TestTestnetForks checks that the VirBiCoin Testnet has a single fork block, 1,000
+// (Petersburg and Istanbul). open-virbicoin gathers the same list from its
+// virbicoin-testnet chainspec (it counts the reward steps only on chain 329), so a
+// reward-reduction block set on the testnet config would split the two clients.
+func TestTestnetForks(t *testing.T) {
+	if have, want := gatherForks(params.VirbicoinTestnetChainConfig), []uint64{1000}; !reflect.DeepEqual(have, want) {
+		t.Errorf("testnet fork blocks mismatch: have %v, want %v", have, want)
+	}
+}
+
+// TestTestnetValidation tests that a VirBiCoin Testnet node validates remote fork IDs
+// before and after the Petersburg and Istanbul block (1,000).
+func TestTestnetValidation(t *testing.T) {
+	tests := []struct {
+		head uint64
+		id   ID
+		err  error
+	}{
+		// Before block 1,000: peers on the genesis rules, with or without the fork announced.
+		{0, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 1000}, nil},
+		{999, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 1000}, nil},
+		{999, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 0}, nil},
+
+		// A remote peer already past block 1,000 while the local node is still syncing.
+		{999, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}, nil},
+
+		// From block 1,000 on: peers past the fork, and peers still syncing towards it.
+		{1000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}, nil},
+		{2000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}, nil},
+		{1000, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 1000}, nil},
+
+		// A peer that does not know the fork at 1,000 is stale once the local node passed it.
+		{1000, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 0}, ErrRemoteStale},
+		{2000, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 0}, ErrRemoteStale},
+
+		// A peer that counted the mainnet reward steps as forks splits off at the first one.
+		{4199999, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 4200000}, nil},
+		{4200000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 4200000}, ErrLocalIncompatibleOrStale},
+
+		// Mainnet peers are rejected.
+		{0, ID{Hash: checksumToBytes(0xf5da9347), Next: 4200000}, ErrLocalIncompatibleOrStale},
+		{1000, ID{Hash: checksumToBytes(0xfeca00ef), Next: 8400000}, ErrLocalIncompatibleOrStale},
+	}
+	for i, tt := range tests {
+		filter := newFilter(params.VirbicoinTestnetChainConfig, params.TestnetGenesisHash, func() uint64 { return tt.head })
+		if err := filter(tt.id); err != tt.err {
+			t.Errorf("test %d: validation error mismatch: have %v, want %v", i, err, tt.err)
+		}
+	}
+	// The static filter (head 0) used by node-list tools accepts fresh testnet peers.
+	if err := NewStaticFilter(params.VirbicoinTestnetChainConfig, params.TestnetGenesisHash)(NewID(params.VirbicoinTestnetChainConfig, params.TestnetGenesisHash, 0)); err != nil {
+		t.Errorf("static testnet filter rejected a fresh testnet node: %v", err)
 	}
 }
 
