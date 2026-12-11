@@ -379,6 +379,19 @@ func (s *Service) readLoop(conn *connWrapper) {
 				return
 			}
 		}
+		// If the message is a ping from the server, answer it directly. VBC Stats pings
+		// every node every few seconds to measure the latency itself.
+		if len(msg["emit"]) == 2 && command == "node-ping" {
+			pong := map[string]interface{}{"id": s.node}
+			if request, ok := msg["emit"][1].(map[string]interface{}); ok && request["serverTime"] != nil {
+				pong["serverTime"] = request["serverTime"]
+			}
+			if err := conn.WriteJSON(map[string][]interface{}{"emit": {"node-pong", pong}}); err != nil {
+				log.Warn("Failed to respond to stats server ping", "err", err)
+				return
+			}
+			continue
+		}
 		// If the message is a history request, forward to the event processor
 		if len(msg["emit"]) == 2 && command == "history" {
 			// Make sure the request is valid and doesn't crash us
