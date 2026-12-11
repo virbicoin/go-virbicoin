@@ -48,6 +48,7 @@ archives:
     files:
       - COPYING
       - README.md
+      - README-JP.md
       - go.mod
       - go.sum
     format_overrides:
