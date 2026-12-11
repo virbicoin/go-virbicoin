@@ -56,6 +56,24 @@ $ gvbc console
  * `gvbc`を高速同期モード（デフォルト、`--syncmode`フラグで変更可能）で起動し、VirBiCoin Chainネットワークの全履歴を処理するのではなく、より多くのデータをダウンロードしてCPU負荷を軽減します。
  * `gvbc`の組み込みインタラクティブ[JavaScript console](https://github.com/virbicoin/go-virbicoin/wiki/JavaScript-Console)を起動し（末尾の`console`サブコマンドを介して）、すべての公式[`web3`メソッド](https://web3js.readthedocs.io/en/)および`gvbc`独自の[management APIs](https://github.com/virbicoin/go-virbicoin/wiki/JSON-RPC-Server)を呼び出すことができます。このツールはオプションであり、省略した場合でも、`gvbc attach`を使用して既に実行中の`gvbc`インスタンスに接続できます。
 
+### VirBiCoinテストネット上のフルノード
+
+VirBiCoinテストネット（チェーンID・ネットワークIDともに`3290`）は、価値を持たないコインで試せる公開のプルーフ・オブ・ワーク型テストネットワークです。Ethashとメインネットと同じブロック報酬のスケジュールを使い、ブロック1,000からPetersburgとIstanbulが有効です。`gvbc`に組み込まれています：
+
+```shell
+$ gvbc --testnet console
+```
+
+`--testnet`フラグは、テストネットのジェネシスブロック（`0x653f32f8764deca7f0a4263f7cba4b6d5cb321a846e3af38b02b58610082c83c`）とネットワークIDを選び、データをデータディレクトリの`testnet`サブフォルダ（例：Linuxでは`~/.virbicoin/testnet`。接続は`gvbc --testnet attach`）に保存します。既定のポートはメインネットと同じなので、1台で両方を動かすときは別のポート（例：`--port`）を指定してください。組み込みのテストネット用ブートノードはまだないため、`--bootnodes <enode>`または`admin.addPeer("<enode>")`でテストネットのピアを追加してください。
+
+Rustクライアントは`ovbc --chain testnet`で同じネットワークに参加します。公開サービス：
+
+ * JSON-RPCエンドポイント：`https://testnet.virbicoin.com/rpc`
+ * ブロックエクスプローラー：https://testnet.virbicoin.com
+ * テスト用コインのフォーセット：https://testnet.virbicoin.com/faucet
+
+[`scripts/cross-client-testnet-check.sh`](scripts/cross-client-testnet-check.sh)は、127.0.0.1上でマイニングする`gvbc --testnet`と`ovbc --chain virbicoin-testnet`のノードを起動し、両クライアントのジェネシスブロック・フォークID・採掘したブロックが一致することを確認します。
+
 ### Görliテストネットワーク上のフルノード
 
 開発者向けに、VirBiCoin Chainコントラクトの作成を試してみたい場合、システム全体に慣れるまで実際のお金を使わずに行いたいでしょう。つまり、メインネットワークに接続する代わりに、ノードを**テスト**ネットワークに参加させたいのです。これはメインネットワークと完全に同等ですが、プレイEtherのみを使用します。
@@ -89,7 +107,7 @@ GörliおよびRinkebyに加えて、Gvbcは古いRopstenテストネットも�
 $ gvbc --ropsten console
 ```
 
-*注意：古いGvbc構成は、Ropstenデータベースを`testnet`サブディレクトリに保存します。*
+*注意：Ropstenのデータは`ropsten`サブディレクトリに保存されます。古いGvbcは`testnet`に保存していましたが、このサブディレクトリは現在VirBiCoinテストネット（`--testnet`）用です。*
 
 ### 設定
 

@@ -98,6 +98,34 @@ This command will:
    This tool is optional and if you leave it out you can always attach to an already running
    `gvbc` instance with `gvbc attach`.
 
+### Full node on the VirBiCoin Testnet
+
+The VirBiCoin Testnet (chain ID and network ID `3290`) is a public proof-of-work test
+network whose coins have no value. It uses Ethash and the mainnet's block-reward schedule,
+with Petersburg and Istanbul active from block 1,000. `gvbc` has it built in:
+
+```shell
+$ gvbc --testnet console
+```
+
+The `--testnet` flag selects the testnet's genesis block
+(`0x653f32f8764deca7f0a4263f7cba4b6d5cb321a846e3af38b02b58610082c83c`) and network ID,
+and keeps its data in a `testnet` subfolder of the data directory (`~/.virbicoin/testnet`
+on Linux; attach with `gvbc --testnet attach`). It uses the mainnet's default ports, so
+pick other ones (for example `--port`) to run both networks on one machine. There are no
+built-in testnet bootnodes yet: add a testnet peer with `--bootnodes <enode>` or
+`admin.addPeer("<enode>")`.
+
+The Rust client joins the same network with `ovbc --chain testnet`. Public services:
+
+ * JSON-RPC endpoint: `https://testnet.virbicoin.com/rpc`
+ * Block explorer: https://testnet.virbicoin.com
+ * Faucet for test coins: https://testnet.virbicoin.com/faucet
+
+[`scripts/cross-client-testnet-check.sh`](scripts/cross-client-testnet-check.sh) runs a
+local `gvbc --testnet` miner and an `ovbc --chain virbicoin-testnet` node on 127.0.0.1 and
+checks that both clients agree on the genesis block, the fork ID and the mined blocks.
+
 ### A Full node on the Görli test network
 
 Transitioning towards developers, if you'd like to play around with creating Ethereum
@@ -152,7 +180,8 @@ network's low difficulty/security.
 $ gvbc --ropsten console
 ```
 
-*Note: Older Gvbc configurations store the Ropsten database in the `testnet` subdirectory.*
+*Note: Ropsten data lives in the `ropsten` subdirectory. Older Gvbc versions stored it in
+`testnet`, which now belongs to the VirBiCoin Testnet (`--testnet`).*
 
 ### Configuration
 

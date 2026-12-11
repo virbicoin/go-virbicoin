@@ -237,6 +237,8 @@ func (g *Genesis) configOrDefault(ghash common.Hash) *params.ChainConfig {
 		return g.Config
 	case ghash == params.MainnetGenesisHash:
 		return params.MainnetChainConfig
+	case ghash == params.TestnetGenesisHash:
+		return params.VirbicoinTestnetChainConfig
 	case ghash == params.RopstenGenesisHash:
 		return params.RopstenChainConfig
 	case ghash == params.RinkebyGenesisHash:
@@ -343,6 +345,26 @@ func DefaultGenesisBlock() *Genesis {
 		Alloc: map[common.Address]GenesisAccount{
 			common.HexToAddress("0x950302976387b43e042aea242ae8dab8e5c204d1"): {
 				Balance: big.NewInt(1000000000000000000),
+			},
+		},
+	}
+}
+
+// DefaultTestnetGenesisBlock returns the VirBiCoin Testnet (chain ID 3290) genesis
+// block. It is the testnet's genesis.json and gives the same genesis hash as the
+// virbicoin-testnet chainspec of open-virbicoin (params.TestnetGenesisHash).
+func DefaultTestnetGenesisBlock() *Genesis {
+	return &Genesis{
+		Config:     params.VirbicoinTestnetChainConfig,
+		Nonce:      0x3290,
+		Timestamp:  0x6b15f700, // 2026-12-07 00:00:00 UTC
+		ExtraData:  []byte("VirBiCoin Testnet"),
+		GasLimit:   0x7a1200, // 8,000,000
+		Difficulty: big.NewInt(0x20000),
+		Alloc: map[common.Address]GenesisAccount{
+			// Testnet faucet: 1,000,000 test VBC (0xd3c21bcecceda1000000 wei)
+			common.HexToAddress("0x20832b8b6ad8c20b344b877b12d2d02dec846f56"): {
+				Balance: new(big.Int).Mul(big.NewInt(1000000), big.NewInt(params.Ether)),
 			},
 		},
 	}

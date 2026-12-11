@@ -28,6 +28,7 @@ import (
 // Genesis hashes to enforce below configs on.
 var (
 	MainnetGenesisHash = common.HexToHash("0xaf01408e82a705db6a1e6fd2e24c2435b4182c361ff75dc082a3cd06b703ba34")
+	TestnetGenesisHash = common.HexToHash("0x653f32f8764deca7f0a4263f7cba4b6d5cb321a846e3af38b02b58610082c83c") // VirBiCoin Testnet (chain ID 3290)
 	RopstenGenesisHash = common.HexToHash("0x41941023680923e0fe4d74a34bdac8141f2540e3ae90623718e47d66d1ca4a2d")
 	RinkebyGenesisHash = common.HexToHash("0x6341fd3daf94b748c72ced5a5b26028f2474f5f00d824504e4fa37a75767e177")
 	GoerliGenesisHash  = common.HexToHash("0xbf7e331f7f7c1dd2e05159666b3bf8bc7a8a3a9eb1d518969eab529dd9b88c1a")
@@ -97,6 +98,35 @@ var (
 			common.HexToAddress("0x0DF8fa387C602AE62559cC4aFa4972A7045d6707"), // Guillaume
 		},
 		Threshold: 2,
+	}
+
+	// VirbicoinTestnetChainConfig contains the chain parameters to run a node on the
+	// VirBiCoin Testnet (chain ID 3290): Ethash, every Ethereum fork up to Constantinople
+	// from genesis, Petersburg and Istanbul at block 1,000. It matches the testnet's
+	// genesis.json and the virbicoin-testnet chainspec of open-virbicoin.
+	//
+	// The reward-reduction forks (QuicheBlock to LuminaBlock) stay nil on purpose:
+	// core/forkid counts every non-nil *Block field, while open-virbicoin counts the
+	// reward steps in its fork ID only on chain 329, so setting them here would give the
+	// two clients different fork IDs ([1000] on both as it is). The rewards still follow
+	// the mainnet schedule, because consensus/ethash calcBlockReward works on fixed
+	// heights, and with MicheBlock nil the difficulty keeps the Constantinople bomb, as
+	// the chainspec does (it has no bombDefuseTransition).
+	VirbicoinTestnetChainConfig = &ChainConfig{
+		ChainID:             big.NewInt(3290),
+		HomesteadBlock:      big.NewInt(0),
+		DAOForkBlock:        nil,
+		DAOForkSupport:      true,
+		EIP150Block:         big.NewInt(0),
+		EIP150Hash:          common.Hash{},
+		EIP155Block:         big.NewInt(0),
+		EIP158Block:         big.NewInt(0),
+		ByzantiumBlock:      big.NewInt(0),
+		ConstantinopleBlock: big.NewInt(0),
+		PetersburgBlock:     big.NewInt(1000), // with Istanbul: EIP-1283 off, then EIP-2200
+		IstanbulBlock:       big.NewInt(1000), // CHAINID, SELFBALANCE, EIP-2200, ...
+		MuirGlacierBlock:    nil,
+		Ethash:              new(EthashConfig),
 	}
 
 	// RopstenChainConfig contains the chain parameters to run a node on the Ropsten test network.
