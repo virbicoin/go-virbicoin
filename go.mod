@@ -1,4 +1,4 @@
-module github.com/ethereum/go-ethereum
+module github.com/virbicoin/go-virbicoin
 
 go 1.17
 

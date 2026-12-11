@@ -27,7 +27,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ethereum/go-ethereum/common/math"
+	"github.com/virbicoin/go-virbicoin/common/math"
 )
 
 func TestStreamKind(t *testing.T) {

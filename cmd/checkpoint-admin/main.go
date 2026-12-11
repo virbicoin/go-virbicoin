@@ -22,9 +22,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ethereum/go-ethereum/common/fdlimit"
-	"github.com/ethereum/go-ethereum/internal/flags"
-	"github.com/ethereum/go-ethereum/log"
+	"github.com/virbicoin/go-virbicoin/common/fdlimit"
+	"github.com/virbicoin/go-virbicoin/internal/flags"
+	"github.com/virbicoin/go-virbicoin/log"
 	"github.com/urfave/cli/v2"
 )
 

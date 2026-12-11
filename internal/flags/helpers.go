@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/ethereum/go-ethereum/params"
+	"github.com/virbicoin/go-virbicoin/params"
 	"github.com/urfave/cli/v2"
 )
 

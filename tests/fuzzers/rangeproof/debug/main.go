@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ethereum/go-ethereum/tests/fuzzers/rangeproof"
+	"github.com/virbicoin/go-virbicoin/tests/fuzzers/rangeproof"
 )
 
 func main() {

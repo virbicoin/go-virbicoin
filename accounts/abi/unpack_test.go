@@ -26,7 +26,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ethereum/go-ethereum/common"
+	"github.com/virbicoin/go-virbicoin/common"
 	"github.com/stretchr/testify/require"
 )
 

@@ -23,7 +23,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ethereum/go-ethereum/common"
+	"github.com/virbicoin/go-virbicoin/common"
 )
 
 const testSectionSize = 4096

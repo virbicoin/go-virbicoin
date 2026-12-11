@@ -19,7 +19,7 @@ package tests
 import (
 	"testing"
 
-	"github.com/ethereum/go-ethereum/params"
+	"github.com/virbicoin/go-virbicoin/params"
 )
 
 func TestTransaction(t *testing.T) {

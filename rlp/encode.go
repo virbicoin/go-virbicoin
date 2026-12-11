@@ -23,7 +23,7 @@ import (
 	"math/big"
 	"reflect"
 
-	"github.com/ethereum/go-ethereum/rlp/internal/rlpstruct"
+	"github.com/virbicoin/go-virbicoin/rlp/internal/rlpstruct"
 )
 
 var (

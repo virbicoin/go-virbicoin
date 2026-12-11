@@ -19,9 +19,9 @@ package main
 import (
 	"os"
 
-	"github.com/ethereum/go-ethereum/cmd/devp2p/internal/v4test"
-	"github.com/ethereum/go-ethereum/internal/utesting"
-	"github.com/ethereum/go-ethereum/log"
+	"github.com/virbicoin/go-virbicoin/cmd/devp2p/internal/v4test"
+	"github.com/virbicoin/go-virbicoin/internal/utesting"
+	"github.com/virbicoin/go-virbicoin/log"
 	"github.com/urfave/cli/v2"
 )
 

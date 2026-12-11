@@ -26,7 +26,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/ethereum/go-ethereum/common/math"
+	"github.com/virbicoin/go-virbicoin/common/math"
 )
 
 type testEncoder struct {

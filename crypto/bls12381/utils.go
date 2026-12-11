@@ -20,7 +20,7 @@ import (
 	"errors"
 	"math/big"
 
-	"github.com/ethereum/go-ethereum/common"
+	"github.com/virbicoin/go-virbicoin/common"
 )
 
 func bigFromHex(hex string) *big.Int {

@@ -22,8 +22,8 @@ import (
 	"math/big"
 	"os"
 
-	"github.com/ethereum/go-ethereum/cmd/evm/internal/t8ntool"
-	"github.com/ethereum/go-ethereum/internal/flags"
+	"github.com/virbicoin/go-virbicoin/cmd/evm/internal/t8ntool"
+	"github.com/virbicoin/go-virbicoin/internal/flags"
 	"github.com/urfave/cli/v2"
 )
 

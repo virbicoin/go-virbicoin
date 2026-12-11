@@ -20,7 +20,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/ethereum/go-ethereum/tests/fuzzers/difficulty"
+	"github.com/virbicoin/go-virbicoin/tests/fuzzers/difficulty"
 )
 
 func main() {

@@ -22,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ethereum/go-ethereum/les/utils"
+	"github.com/virbicoin/go-virbicoin/les/utils"
 )
 
 func TestTransition(t *testing.T) {
