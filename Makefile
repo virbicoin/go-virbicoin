@@ -2,16 +2,17 @@
 # with Go source code. If you know what GOPATH is then you probably
 # don't need to bother with make.
 
-.PHONY: geth android ios evm all test clean
+.PHONY: gvbc android ios evm all test clean
+.PHONY: goreleaser-install goreleaser-release goreleaser-build goreleaser-archive goreleaser-full
 
 GOBIN = ./build/bin
 GO ?= latest
 GORUN = env GO111MODULE=on go run
 
-geth:
-	$(GORUN) build/ci.go install ./cmd/geth
+gvbc:
+	$(GORUN) build/ci.go install ./cmd/gvbc
 	@echo "Done building."
-	@echo "Run \"$(GOBIN)/geth\" to launch geth."
+	@echo "Run \"$(GOBIN)/gvbc\" to launch gvbc."
 
 all:
 	$(GORUN) build/ci.go install
@@ -48,3 +49,20 @@ devtools:
 	env GOBIN= go install ./cmd/abigen
 	@type "solc" 2> /dev/null || echo 'Please install solc'
 	@type "protoc" 2> /dev/null || echo 'Please install protoc'
+
+# Release builds with GoReleaser v2 (see .goreleaser.yaml and build/release.sh).
+
+goreleaser-install:
+	go install github.com/goreleaser/goreleaser/v2@latest
+
+goreleaser-release:
+	goreleaser release --clean
+
+goreleaser-build:
+	goreleaser build --clean --snapshot
+
+goreleaser-archive:
+	goreleaser release --clean --skip=publish
+
+goreleaser-full:
+	goreleaser release --clean

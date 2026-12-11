@@ -47,3 +47,9 @@ profile.cov
 /dashboard/assets/package-lock.json
 
 **/yarn-error.log
+# Added by goreleaser init:
+dist/
+
+# AI agent guidance (local only)
+CLAUDE.md
+.claude/
