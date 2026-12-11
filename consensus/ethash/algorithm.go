@@ -20,7 +20,6 @@ import (
 	"encoding/binary"
 	"hash"
 	"math/big"
-	"reflect"
 	"runtime"
 	"sync"
 	"sync/atomic"
@@ -152,11 +151,9 @@ func generateCache(dest []uint32, epoch uint64, seed []byte) {
 	}()
 	// Convert our destination slice to a byte buffer
 	var cache []byte
-	cacheHdr := (*reflect.SliceHeader)(unsafe.Pointer(&cache))
-	dstHdr := (*reflect.SliceHeader)(unsafe.Pointer(&dest))
-	cacheHdr.Data = dstHdr.Data
-	cacheHdr.Len = dstHdr.Len * 4
-	cacheHdr.Cap = dstHdr.Cap * 4
+	if len(dest) > 0 {
+		cache = unsafe.Slice((*byte)(unsafe.Pointer(unsafe.SliceData(dest))), len(dest)*4)
+	}
 
 	// Calculate the number of theoretical rows (we'll store in one buffer nonetheless)
 	size := uint64(len(cache))
@@ -286,11 +283,9 @@ func generateDataset(dest []uint32, epoch uint64, cache []uint32) {
 
 	// Convert our destination slice to a byte buffer
 	var dataset []byte
-	datasetHdr := (*reflect.SliceHeader)(unsafe.Pointer(&dataset))
-	destHdr := (*reflect.SliceHeader)(unsafe.Pointer(&dest))
-	datasetHdr.Data = destHdr.Data
-	datasetHdr.Len = destHdr.Len * 4
-	datasetHdr.Cap = destHdr.Cap * 4
+	if len(dest) > 0 {
+		dataset = unsafe.Slice((*byte)(unsafe.Pointer(unsafe.SliceData(dest))), len(dest)*4)
+	}
 
 	// Generate the dataset on many goroutines since it takes a while
 	threads := runtime.NumCPU()

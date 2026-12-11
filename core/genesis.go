@@ -347,6 +347,8 @@ func (g *Genesis) configOrDefault(ghash common.Hash) *params.ChainConfig {
 		return g.Config
 	case ghash == params.MainnetGenesisHash:
 		return params.MainnetChainConfig
+	case ghash == params.TestnetGenesisHash:
+		return params.VirbicoinTestnetChainConfig
 	case ghash == params.RopstenGenesisHash:
 		return params.RopstenChainConfig
 	case ghash == params.SepoliaGenesisHash:
@@ -442,15 +444,36 @@ func (g *Genesis) MustCommit(db ethdb.Database) *types.Block {
 	return block
 }
 
-// DefaultGenesisBlock returns the Ethereum main net genesis block.
+// DefaultGenesisBlock returns the VirBiCoin main net genesis block.
 func DefaultGenesisBlock() *Genesis {
 	return &Genesis{
 		Config:     params.MainnetChainConfig,
-		Nonce:      66,
-		ExtraData:  hexutil.MustDecode("0x11bbe8db4e347b4e8c937c1c8370e4b5ed33adb3db69cbdb7a38e1e50b1b82fa"),
-		GasLimit:   5000,
-		Difficulty: big.NewInt(17179869184),
-		Alloc:      decodePrealloc(mainnetAllocData),
+		Nonce:      0x8329,
+		ExtraData:  hexutil.MustDecode("0x"),
+		GasLimit:   134217728,
+		Difficulty: big.NewInt(1024),
+		Alloc: GenesisAlloc{
+			common.HexToAddress("0x950302976387b43e042aea242ae8dab8e5c204d1"): {
+				Balance: big.NewInt(1000000000000000000),
+			},
+		},
+	}
+}
+
+// DefaultTestnetGenesisBlock returns the VirBiCoin Testnet (chain ID 3290) genesis block.
+func DefaultTestnetGenesisBlock() *Genesis {
+	return &Genesis{
+		Config:     params.VirbicoinTestnetChainConfig,
+		Nonce:      0x3290,
+		Timestamp:  0x6b15f700, // 2026-12-07 00:00:00 UTC
+		ExtraData:  []byte("VirBiCoin Testnet"),
+		GasLimit:   0x7a1200, // 8,000,000
+		Difficulty: big.NewInt(0x20000),
+		Alloc: GenesisAlloc{
+			common.HexToAddress("0x20832b8b6ad8c20b344b877b12d2d02dec846f56"): {
+				Balance: new(big.Int).Mul(big.NewInt(1000000), big.NewInt(params.Ether)),
+			},
+		},
 	}
 }
 

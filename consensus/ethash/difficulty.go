@@ -27,14 +27,13 @@ const (
 	// frontierDurationLimit is for Frontier:
 	// The decision boundary on the blocktime duration used to determine
 	// whether difficulty should go up or down.
-	frontierDurationLimit = 13
+	frontierDurationLimit = 12
 	// minimumDifficulty The minimum that the difficulty may ever be.
 	minimumDifficulty = 131072
 	// expDiffPeriod is the exponential difficulty period
 	expDiffPeriodUint = 100000
-	// difficultyBoundDivisorBitShift is the bound divisor of the difficulty (2048),
-	// This constant is the right-shifts to use for the division.
-	difficultyBoundDivisor = 11
+	// difficultyBoundDivisor is the right-shift for the bound divisor of the difficulty (512).
+	difficultyBoundDivisor = 9
 )
 
 // CalcDifficultyFrontierU256 is the difficulty adjustment algorithm. It returns the
@@ -133,8 +132,13 @@ func CalcDifficultyHomesteadU256(time uint64, parent *types.Header) *big.Int {
 // how uncles affect the calculation
 func MakeDifficultyCalculatorU256(bombDelay *big.Int) func(time uint64, parent *types.Header) *big.Int {
 	// Note, the calculations below looks at the parent number, which is 1 below
-	// the block number. Thus we remove one from the delay given
-	bombDelayFromParent := bombDelay.Uint64() - 1
+	// the block number. Thus we remove one from the delay given. A nil delay leaves
+	// the bomb out (VirBiCoin from the Miche fork on).
+	withBomb := bombDelay != nil
+	var bombDelayFromParent uint64
+	if withBomb {
+		bombDelayFromParent = bombDelay.Uint64() - 1
+	}
 	return func(time uint64, parent *types.Header) *big.Int {
 		/*
 			https://github.com/ethereum/EIPs/issues/100
@@ -175,6 +179,9 @@ func MakeDifficultyCalculatorU256(bombDelay *big.Int) func(time uint64, parent *
 		// minimum difficulty can ever be (before exponential factor)
 		if y.LtUint64(minimumDifficulty) {
 			y.SetUint64(minimumDifficulty)
+		}
+		if !withBomb {
+			return y.ToBig()
 		}
 		// calculate a fake block number for the ice-age delay
 		// Specification: https://eips.ethereum.org/EIPS/eip-1234

@@ -39,11 +39,20 @@ import (
 
 // Ethash proof-of-work protocol constants.
 var (
-	FrontierBlockReward           = big.NewInt(5e+18) // Block reward in wei for successfully mining a block
-	ByzantiumBlockReward          = big.NewInt(3e+18) // Block reward in wei for successfully mining a block upward from Byzantium
-	ConstantinopleBlockReward     = big.NewInt(2e+18) // Block reward in wei for successfully mining a block upward from Constantinople
+	FrontierBlockReward           = big.NewInt(8e+18) // Block reward in wei for successfully mining a block
+	ByzantiumBlockReward          = big.NewInt(8e+18) // Block reward in wei for successfully mining a block upward from Byzantium
+	ConstantinopleBlockReward     = big.NewInt(8e+18) // Block reward in wei for successfully mining a block upward from Constantinople
 	maxUncles                     = 2                 // Maximum number of uncles allowed in a single block
 	allowedFutureBlockTimeSeconds = int64(15)         // Max seconds from current time allowed for blocks, before they're considered future blocks
+
+	// VirBiCoin reward reduction parameters
+	RewardReductionInterval = big.NewInt(2100000)
+	FirstReductionBlock     = big.NewInt(4200000)
+	MinimumBlockReward      = big.NewInt(1e+18)
+	OneVBC                  = big.NewInt(1e+18)
+
+	// calcDifficultyMiche removes the difficulty bomb from block 6,300,000 onward.
+	calcDifficultyMiche = makeDifficultyCalculator(nil)
 
 	// calcDifficultyEip5133 is the difficulty adjustment algorithm as specified by EIP 5133.
 	// It offsets the bomb a total of 11.4M blocks.
@@ -339,6 +348,8 @@ func (ethash *Ethash) CalcDifficulty(chain consensus.ChainHeaderReader, time uin
 func CalcDifficulty(config *params.ChainConfig, time uint64, parent *types.Header) *big.Int {
 	next := new(big.Int).Add(parent.Number, big1)
 	switch {
+	case config.IsMiche(next):
+		return calcDifficultyMiche(time, parent)
 	case config.IsGrayGlacier(next):
 		return calcDifficultyEip5133(time, parent)
 	case config.IsArrowGlacier(next):
@@ -374,7 +385,10 @@ var (
 func makeDifficultyCalculator(bombDelay *big.Int) func(time uint64, parent *types.Header) *big.Int {
 	// Note, the calculations below looks at the parent number, which is 1 below
 	// the block number. Thus we remove one from the delay given
-	bombDelayFromParent := new(big.Int).Sub(bombDelay, big1)
+	var bombDelayFromParent *big.Int
+	if bombDelay != nil {
+		bombDelayFromParent = new(big.Int).Sub(bombDelay, big1)
+	}
 	return func(time uint64, parent *types.Header) *big.Int {
 		// https://github.com/ethereum/EIPs/issues/100.
 		// algorithm:
@@ -409,6 +423,9 @@ func makeDifficultyCalculator(bombDelay *big.Int) func(time uint64, parent *type
 		// minimum difficulty can ever be (before exponential factor)
 		if x.Cmp(params.MinimumDifficulty) < 0 {
 			x.Set(params.MinimumDifficulty)
+		}
+		if bombDelayFromParent == nil {
+			return x
 		}
 		// calculate a fake block number for the ice-age delay
 		// Specification: https://eips.ethereum.org/EIPS/eip-1234
@@ -646,18 +663,28 @@ var (
 	big32 = big.NewInt(32)
 )
 
+// calcBlockReward calculates the VirBiCoin block reward reduction schedule.
+func calcBlockReward(blockNumber *big.Int) *big.Int {
+	if blockNumber.Cmp(FirstReductionBlock) < 0 {
+		return new(big.Int).Set(FrontierBlockReward)
+	}
+	blocksSinceFirstReduction := new(big.Int).Sub(blockNumber, FirstReductionBlock)
+	reductions := new(big.Int).Div(blocksSinceFirstReduction, RewardReductionInterval)
+	reductions.Add(reductions, big.NewInt(1))
+	if reductions.Cmp(big.NewInt(7)) >= 0 {
+		return new(big.Int).Set(MinimumBlockReward)
+	}
+	reward := new(big.Int).Set(FrontierBlockReward)
+	reduction := new(big.Int).Mul(OneVBC, reductions)
+	reward.Sub(reward, reduction)
+	return reward
+}
+
 // AccumulateRewards credits the coinbase of the given block with the mining
 // reward. The total reward consists of the static block reward and rewards for
 // included uncles. The coinbase of each uncle block is also rewarded.
 func accumulateRewards(config *params.ChainConfig, state *state.StateDB, header *types.Header, uncles []*types.Header) {
-	// Select the correct block reward based on chain progression
-	blockReward := FrontierBlockReward
-	if config.IsByzantium(header.Number) {
-		blockReward = ByzantiumBlockReward
-	}
-	if config.IsConstantinople(header.Number) {
-		blockReward = ConstantinopleBlockReward
-	}
+	blockReward := calcBlockReward(header.Number)
 	// Accumulate the rewards for the miner and any included uncles
 	reward := new(big.Int).Set(blockReward)
 	r := new(big.Int)
