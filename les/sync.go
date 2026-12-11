@@ -23,7 +23,7 @@ import (
 
 	"github.com/virbicoin/go-virbicoin/common"
 	"github.com/virbicoin/go-virbicoin/core/rawdb"
-	"github.com/virbicoin/go-virbicoin/eth/downloader"
+	"github.com/virbicoin/go-virbicoin/les/downloader"
 	"github.com/virbicoin/go-virbicoin/light"
 	"github.com/virbicoin/go-virbicoin/log"
 	"github.com/virbicoin/go-virbicoin/params"

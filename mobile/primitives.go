@@ -16,7 +16,7 @@
 
 // Contains various wrappers for primitive types.
 
-package gvbc
+package geth
 
 import (
 	"errors"

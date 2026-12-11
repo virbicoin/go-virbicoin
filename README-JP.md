@@ -15,7 +15,7 @@ https://pkg.go.dev/badge/github.com/virbicoin/go-virbicoin.svg
 
 前提条件と詳細なビルド手順については、wikiの[インストール手順](https://github.com/virbicoin/go-virbicoin/wiki/Installing-Gvbc)を参照してください。
 
-`gvbc`のビルドには、Go（バージョン1.24以降）とCコンパイラの両方が必要です。これらはお好みのパッケージマネージャを使用してインストールできます。依存関係がインストールされたら、以下のコマンドを実行します。
+`gvbc`のビルドには、Go（バージョン1.26以降）とCコンパイラの両方が必要です。これらはお好みのパッケージマネージャを使用してインストールできます。依存関係がインストールされたら、以下のコマンドを実行します。
 
 ```shell
 make gvbc
@@ -46,14 +46,14 @@ go-virbicoinプロジェクトには、`cmd`ディレクトリにいくつかの
 
 ### メインVirBiCoin Chainネットワーク上のフルノード
 
-最も一般的なシナリオは、単にVirBiCoin Chainネットワークと対話したい人々です：アカウントを作成する；資金を転送する；コントラクトをデプロイして対話する。この特定のユースケースでは、ユーザーは数年前の履歴データを気にしないため、ネットワークの現在の状態に迅速に同期できます。これを行うには：
+最も一般的なシナリオは、単にVirBiCoin Chainネットワークと対話したい人々です：アカウントを作成する；資金を転送する；コントラクトをデプロイして対話する。これを行うには：
 
 ```shell
 $ gvbc console
 ```
 
 このコマンドは次のことを行います：
- * `gvbc`を高速同期モード（デフォルト、`--syncmode`フラグで変更可能）で起動し、VirBiCoin Chainネットワークの全履歴を処理するのではなく、より多くのデータをダウンロードしてCPU負荷を軽減します。
+ * `gvbc`をフル同期モード（デフォルト、`--syncmode`フラグで変更可能）で起動し、ジェネシスブロックからすべてのブロックをダウンロードして実行し、現在の状態を作ります。Gvbc 1.9.xの`fast`同期モードはなくなり、`--syncmode fast`（設定ファイルの`SyncMode = "fast"`も）は`full`として読まれます。
  * `gvbc`の組み込みインタラクティブ[JavaScript console](https://github.com/virbicoin/go-virbicoin/wiki/JavaScript-Console)を起動し（末尾の`console`サブコマンドを介して）、すべての公式[`web3`メソッド](https://web3js.readthedocs.io/en/)および`gvbc`独自の[management APIs](https://github.com/virbicoin/go-virbicoin/wiki/JSON-RPC-Server)を呼び出すことができます。このツールはオプションであり、省略した場合でも、`gvbc attach`を使用して既に実行中の`gvbc`インスタンスに接続できます。
 
 ### VirBiCoinテストネット上のフルノード
@@ -74,40 +74,9 @@ Rustクライアントは`ovbc --chain testnet`で同じネットワークに参
 
 [`scripts/cross-client-testnet-check.sh`](scripts/cross-client-testnet-check.sh)は、127.0.0.1上でマイニングする`gvbc --testnet`と`ovbc --chain virbicoin-testnet`のノードを起動し、両クライアントのジェネシスブロック・フォークID・採掘したブロックが一致することを確認します。
 
-### Görliテストネットワーク上のフルノード
-
-開発者向けに、VirBiCoin Chainコントラクトの作成を試してみたい場合、システム全体に慣れるまで実際のお金を使わずに行いたいでしょう。つまり、メインネットワークに接続する代わりに、ノードを**テスト**ネットワークに参加させたいのです。これはメインネットワークと完全に同等ですが、プレイEtherのみを使用します。
-
-```shell
-$ gvbc --goerli console
-```
-
-`console`サブコマンドの意味は上記と同じで、テストネットでも同様に有用です。上記の説明をスキップした場合は、再度参照してください。
-
-`--goerli`フラグを指定すると、`gvbc`インスタンスが少し再構成されます：
-
- * メインVirBiCoin Chainネットワークに接続する代わりに、クライアントはGörliテストネットワークに接続します。これには異なるP2Pブートノード、異なるネットワークID、およびジェネシス状態が使用されます。
- * デフォルトのデータディレクトリ（例：Linuxでは`~/.virbicoin`）の代わりに、`gvbc`は1段階深い`goerli`サブフォルダ（例：Linuxでは`~/.virbicoin/goerli`）に配置されます。注意：OSXおよびLinuxでは、テストネットノードに接続するにはカスタムエンドポイントを使用する必要があります。`gvbc attach`はデフォルトでプロダクションノードエンドポイントに接続しようとします。例：`gvbc attach <datadir>/goerli/gvbc.ipc`。Windowsユーザーは影響を受けません。
-
 *注意：メインネットワークとテストネットワーク間でトランザクションが交差しないようにする内部保護措置がありますが、プレイマネーとリアルマネーのために常に別々のアカウントを使用するようにしてください。アカウントを手動で移動しない限り、`gvbc`はデフォルトで2つのネットワークを正しく分離し、アカウントを相互に利用できないようにします。*
 
-### Rinkebyテストネットワーク上のフルノード
-
-Go VirBiCoin Chainは、コミュニティメンバーによって運営されている古いプルーフ・オブ・オーソリティベースのテストネットワーク[*Rinkeby*](https://www.rinkeby.io)への接続もサポートしています。
-
-```shell
-$ gvbc --rinkeby console
-```
-
-### Ropstenテストネットワーク上のフルノード
-
-GörliおよびRinkebyに加えて、Gvbcは古いRopstenテストネットもサポートしています。RopstenテストネットワークはEthashプルーフ・オブ・ワークコンセンサスアルゴリズムに基づいています。そのため、追加のオーバーヘッドがあり、ネットワークの低難易度/セキュリティのために再編成攻撃に対してより脆弱です。
-
-```shell
-$ gvbc --ropsten console
-```
-
-*注意：Ropstenのデータは`ropsten`サブディレクトリに保存されます。古いGvbcは`testnet`に保存していましたが、このサブディレクトリは現在VirBiCoinテストネット（`--testnet`）用です。*
+*注意：Gvbc 1.9.xにあったEthereumのテストネットワーク（`--goerli`・`--rinkeby`・`--ropsten`）はなくなりました。*
 
 ### 設定
 
@@ -135,7 +104,7 @@ docker run -d --name VirBiCoin-Chain-node -v /Users/alice/VirBiCoin-Chain:/root 
            virbicoin/go-virbicoin
 ```
 
-これにより、上記のコマンドと同様に、DBメモリ許容量1GBで`gvbc`が高速同期モードで起動します。また、ブロックチェーンを保存するための永続ボリュームがホームディレクトリに作成され、デフォルトのポートがマッピングされます。スリムバージョンのイメージ用に`alpine`タグも利用可能です。
+これにより、上記のコマンドと同様に、DBメモリ許容量1GBで`gvbc`がフル同期モードで起動します。また、ブロックチェーンを保存するための永続ボリュームがホームディレクトリに作成され、デフォルトのポートがマッピングされます。スリムバージョンのイメージ用に`alpine`タグも利用可能です。
 
 他のコンテナやホストからRPCにアクセスしたい場合は、`--http.addr 0.0.0.0`を忘れないでください。デフォルトでは、`gvbc`はローカルインターフェースにバインドされ、RPCエンドポイントは外部からアクセスできません。
 
@@ -158,7 +127,6 @@ HTTPベースのJSON-RPC APIオプション：
   * `--ws.api` WS-RPCインターフェースで提供されるAPI（デフォルト：`eth,net,web3`）
   * `--ws.origins` WebSocketsリクエストを受け入れるオリジン
   * `--ipcdisable` IPC-RPCサーバーを無効にする
-  * `--ipcapi` IPC-RPCインターフェースで提供されるAPI（デフォルト：`admin,debug,eth,miner,net,personal,shh,txpool,web3`）
   * `--ipcpath` データディレクトリ内のIPCソケット/パイプのファイル名（明示的なパスはエスケープされます）
 
 独自のプログラミング環境の機能（ライブラリ、ツールなど）を使用して、上記のフラグで構成された`gvbc`ノードにHTTP、WS、またはIPCを介して接続し、すべてのトランスポートで[JSON-RPC](https://www.jsonrpc.org/specification)を話す必要があります。複数のリクエストに同じ接続を再利用できます！
@@ -247,10 +215,10 @@ $ gvbc --datadir=path/to/custom/data/folder --bootnodes=<bootnode-enode-url-from
 ただし、プライベートネットワーク設定では、単一のCPUマイナーインスタンスで実用目的には十分です。これは、重いリソースを必要とせずに、正しい間隔で安定したブロックストリームを生成できます（複数のスレッドは必要なく、単一のスレッドで実行することを検討してください）。マイニング用に`gvbc`インスタンスを起動するには、通常のフラグに加えて以下を実行します：
 
 ```shell
-$ gvbc <usual-flags> --mine --miner.threads=1 --etherbase=0x0000000000000000000000000000000000000000
+$ gvbc <usual-flags> --mine --miner.threads=1 --miner.etherbase=0x0000000000000000000000000000000000000000
 ```
 
-これにより、単一のCPUスレッドでブロックとトランザクションのマイニングが開始され、すべての収益が`--etherbase`で指定されたアカウントにクレジットされます。デフォルトのガスリミットブロックの収束先（`--targetgaslimit`）およびトランザクションが受け入れられる価格（`--gasprice`）を変更することで、マイニングをさらに調整できます。
+これにより、単一のCPUスレッドでブロックとトランザクションのマイニングが開始され、すべての収益が`--miner.etherbase`で指定されたアカウントにクレジットされます。デフォルトのガスリミットブロックの収束先（`--miner.gaslimit`）およびトランザクションが受け入れられる価格（`--miner.gasprice`）を変更することで、マイニングをさらに調整できます。
 
 ## 貢献
 

@@ -16,7 +16,10 @@
 
 package downloader
 
-import "fmt"
+import (
+	"fmt"
+	"sync/atomic"
+)
 
 // SyncMode represents the synchronisation mode of the downloader.
 // It is a uint32 as it is used with atomic operations.
@@ -24,10 +27,20 @@ type SyncMode uint32
 
 const (
 	FullSync  SyncMode = iota // Synchronise the entire blockchain history from full blocks
-	FastSync                  // Quickly download the headers, full sync only at the chain
 	SnapSync                  // Download the chain and the state via compact snapshots
 	LightSync                 // Download only the headers and terminate afterwards
 )
+
+// fastReadAsFull records that the sync mode "fast" was read, from --syncmode or a config file.
+// Gvbc 1.9.x synced in "fast" mode by default and wrote it into dumped config files. This version
+// has no fast sync and reads "fast" as "full", which syncs from any peer, Ovbc included; snap
+// sync needs peers that serve the snap protocol (VirBiCoin).
+var fastReadAsFull atomic.Bool
+
+// FastReadAsFull reports whether "fast" was read as a sync mode and taken as "full".
+func FastReadAsFull() bool {
+	return fastReadAsFull.Load()
+}
 
 func (mode SyncMode) IsValid() bool {
 	return mode >= FullSync && mode <= LightSync
@@ -38,8 +51,6 @@ func (mode SyncMode) String() string {
 	switch mode {
 	case FullSync:
 		return "full"
-	case FastSync:
-		return "fast"
 	case SnapSync:
 		return "snap"
 	case LightSync:
@@ -53,8 +64,6 @@ func (mode SyncMode) MarshalText() ([]byte, error) {
 	switch mode {
 	case FullSync:
 		return []byte("full"), nil
-	case FastSync:
-		return []byte("fast"), nil
 	case SnapSync:
 		return []byte("snap"), nil
 	case LightSync:
@@ -69,13 +78,14 @@ func (mode *SyncMode) UnmarshalText(text []byte) error {
 	case "full":
 		*mode = FullSync
 	case "fast":
-		*mode = FastSync
+		*mode = FullSync
+		fastReadAsFull.Store(true)
 	case "snap":
 		*mode = SnapSync
 	case "light":
 		*mode = LightSync
 	default:
-		return fmt.Errorf(`unknown sync mode %q, want "full", "fast" or "light"`, text)
+		return fmt.Errorf(`unknown sync mode %q, want "full", "snap" or "light"`, text)
 	}
 	return nil
 }

@@ -37,17 +37,17 @@ func TestTransaction(t *testing.T) {
 	// calculating the final cozt
 	txt.skipLoad(".*TransactionWithGasPriceOverflow.*")
 
-	// The nonce is too large for uint64. Not a concern, it means gvbc won't
+	// The nonce is too large for uint64. Not a concern, it means geth won't
 	// accept transactions at a certain point in the distant future
 	txt.skipLoad("^ttNonce/TransactionWithHighNonce256.json")
 
 	// The value is larger than uint64, which according to the test is invalid.
-	// Gvbc accepts it, which is not a consensus issue since we use big.Int's
+	// Geth accepts it, which is not a consensus issue since we use big.Int's
 	// internally to calculate the cost
 	txt.skipLoad("^ttValue/TransactionWithHighValueOverflow.json")
 	txt.walk(t, transactionTestDir, func(t *testing.T, name string, test *TransactionTest) {
 		cfg := params.MainnetChainConfig
-		if err := txt.checkFailure(t, name, test.Run(cfg)); err != nil {
+		if err := txt.checkFailure(t, test.Run(cfg)); err != nil {
 			t.Error(err)
 		}
 	})

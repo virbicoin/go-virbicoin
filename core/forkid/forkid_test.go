@@ -47,27 +47,26 @@ func TestCreation(t *testing.T) {
 				{0, ID{Hash: checksumToBytes(0xf5da9347), Next: 4200000}},
 				{4199999, ID{Hash: checksumToBytes(0xf5da9347), Next: 4200000}},
 				{4200000, ID{Hash: checksumToBytes(0xb1f5e1df), Next: 6300000}},
-				{6300000, ID{Hash: checksumToBytes(0xfeca00ef), Next: 8400000}}, // Miche: reward step, bomb removal, Petersburg and Istanbul
+				{6300000, ID{Hash: checksumToBytes(0xfeca00ef), Next: 8400000}},
 				{8400000, ID{Hash: checksumToBytes(0x4d19c844), Next: 10500000}},
 				{10500000, ID{Hash: checksumToBytes(0x2c145385), Next: 12600000}},
 				{12600000, ID{Hash: checksumToBytes(0x38365c02), Next: 14700000}},
 				{14700000, ID{Hash: checksumToBytes(0xcc3f4fb0), Next: 16800000}},
 				{16800000, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 0}},
-				{100000000, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 0}}, // the old Petersburg and Istanbul blocks are no forks any more
+				{100000000, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 0}},
 				{500000000, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 0}},
 			},
 		},
-		// VirBiCoin Testnet (chain ID 3290): Petersburg and Istanbul at 1,000 and no reward
-		// steps, the same fork list as open-virbicoin's virbicoin-testnet chainspec.
+		// VirBiCoin Testnet (chain ID 3290): Petersburg and Istanbul at 1,000.
 		{
 			params.VirbicoinTestnetChainConfig,
 			params.TestnetGenesisHash,
 			[]testcase{
-				{0, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 1000}},      // Unsynced
-				{999, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 1000}},    // Last Constantinople block
-				{1000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}},      // First Petersburg and Istanbul block
-				{4200000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}},   // The mainnet reward steps are no forks here
-				{100000000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}}, // Future
+				{0, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 1000}},
+				{999, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 1000}},
+				{1000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}},
+				{4200000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}},
+				{100000000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}},
 			},
 		},
 		// Ropsten test cases
@@ -75,20 +74,24 @@ func TestCreation(t *testing.T) {
 			params.RopstenChainConfig,
 			params.RopstenGenesisHash,
 			[]testcase{
-				{0, ID{Hash: checksumToBytes(0x30c7ddbc), Next: 10}},            // Unsynced, last Frontier, Homestead and first Tangerine block
-				{9, ID{Hash: checksumToBytes(0x30c7ddbc), Next: 10}},            // Last Tangerine block
-				{10, ID{Hash: checksumToBytes(0x63760190), Next: 1700000}},      // First Spurious block
-				{1699999, ID{Hash: checksumToBytes(0x63760190), Next: 1700000}}, // Last Spurious block
-				{1700000, ID{Hash: checksumToBytes(0x3ea159c7), Next: 4230000}}, // First Byzantium block
-				{4229999, ID{Hash: checksumToBytes(0x3ea159c7), Next: 4230000}}, // Last Byzantium block
-				{4230000, ID{Hash: checksumToBytes(0x97b544f3), Next: 4939394}}, // First Constantinople block
-				{4939393, ID{Hash: checksumToBytes(0x97b544f3), Next: 4939394}}, // Last Constantinople block
-				{4939394, ID{Hash: checksumToBytes(0xd6e2149b), Next: 6485846}}, // First Petersburg block
-				{6485845, ID{Hash: checksumToBytes(0xd6e2149b), Next: 6485846}}, // Last Petersburg block
-				{6485846, ID{Hash: checksumToBytes(0x4bc66396), Next: 7117117}}, // First Istanbul block
-				{7117116, ID{Hash: checksumToBytes(0x4bc66396), Next: 7117117}}, // Last Istanbul block
-				{7117117, ID{Hash: checksumToBytes(0x6727ef90), Next: 0}},       // First Muir Glacier block
-				{7500000, ID{Hash: checksumToBytes(0x6727ef90), Next: 0}},       // Future
+				{0, ID{Hash: checksumToBytes(0x30c7ddbc), Next: 10}},              // Unsynced, last Frontier, Homestead and first Tangerine block
+				{9, ID{Hash: checksumToBytes(0x30c7ddbc), Next: 10}},              // Last Tangerine block
+				{10, ID{Hash: checksumToBytes(0x63760190), Next: 1700000}},        // First Spurious block
+				{1699999, ID{Hash: checksumToBytes(0x63760190), Next: 1700000}},   // Last Spurious block
+				{1700000, ID{Hash: checksumToBytes(0x3ea159c7), Next: 4230000}},   // First Byzantium block
+				{4229999, ID{Hash: checksumToBytes(0x3ea159c7), Next: 4230000}},   // Last Byzantium block
+				{4230000, ID{Hash: checksumToBytes(0x97b544f3), Next: 4939394}},   // First Constantinople block
+				{4939393, ID{Hash: checksumToBytes(0x97b544f3), Next: 4939394}},   // Last Constantinople block
+				{4939394, ID{Hash: checksumToBytes(0xd6e2149b), Next: 6485846}},   // First Petersburg block
+				{6485845, ID{Hash: checksumToBytes(0xd6e2149b), Next: 6485846}},   // Last Petersburg block
+				{6485846, ID{Hash: checksumToBytes(0x4bc66396), Next: 7117117}},   // First Istanbul block
+				{7117116, ID{Hash: checksumToBytes(0x4bc66396), Next: 7117117}},   // Last Istanbul block
+				{7117117, ID{Hash: checksumToBytes(0x6727ef90), Next: 9812189}},   // First Muir Glacier block
+				{9812188, ID{Hash: checksumToBytes(0x6727ef90), Next: 9812189}},   // Last Muir Glacier block
+				{9812189, ID{Hash: checksumToBytes(0xa157d377), Next: 10499401}},  // First Berlin block
+				{10499400, ID{Hash: checksumToBytes(0xa157d377), Next: 10499401}}, // Last Berlin block
+				{10499401, ID{Hash: checksumToBytes(0x7119b6b3), Next: 0}},        // First London block
+				{11000000, ID{Hash: checksumToBytes(0x7119b6b3), Next: 0}},        // Future London block
 			},
 		},
 		// Rinkeby test cases
@@ -107,8 +110,12 @@ func TestCreation(t *testing.T) {
 				{4321233, ID{Hash: checksumToBytes(0xe49cab14), Next: 4321234}}, // Last Constantinople block
 				{4321234, ID{Hash: checksumToBytes(0xafec6b27), Next: 5435345}}, // First Petersburg block
 				{5435344, ID{Hash: checksumToBytes(0xafec6b27), Next: 5435345}}, // Last Petersburg block
-				{5435345, ID{Hash: checksumToBytes(0xcbdb8838), Next: 0}},       // First Istanbul block
-				{6000000, ID{Hash: checksumToBytes(0xcbdb8838), Next: 0}},       // Future Istanbul block
+				{5435345, ID{Hash: checksumToBytes(0xcbdb8838), Next: 8290928}}, // First Istanbul block
+				{8290927, ID{Hash: checksumToBytes(0xcbdb8838), Next: 8290928}}, // Last Istanbul block
+				{8290928, ID{Hash: checksumToBytes(0x6910c8bd), Next: 8897988}}, // First Berlin block
+				{8897987, ID{Hash: checksumToBytes(0x6910c8bd), Next: 8897988}}, // Last Berlin block
+				{8897988, ID{Hash: checksumToBytes(0x8E29F2F3), Next: 0}},       // First London block
+				{10000000, ID{Hash: checksumToBytes(0x8E29F2F3), Next: 0}},      // Future London block
 			},
 		},
 		// Goerli test cases
@@ -118,8 +125,22 @@ func TestCreation(t *testing.T) {
 			[]testcase{
 				{0, ID{Hash: checksumToBytes(0xa3f5ab08), Next: 1561651}},       // Unsynced, last Frontier, Homestead, Tangerine, Spurious, Byzantium, Constantinople and first Petersburg block
 				{1561650, ID{Hash: checksumToBytes(0xa3f5ab08), Next: 1561651}}, // Last Petersburg block
-				{1561651, ID{Hash: checksumToBytes(0xc25efa5c), Next: 0}},       // First Istanbul block
-				{2000000, ID{Hash: checksumToBytes(0xc25efa5c), Next: 0}},       // Future Istanbul block
+				{1561651, ID{Hash: checksumToBytes(0xc25efa5c), Next: 4460644}}, // First Istanbul block
+				{4460643, ID{Hash: checksumToBytes(0xc25efa5c), Next: 4460644}}, // Last Istanbul block
+				{4460644, ID{Hash: checksumToBytes(0x757a1c47), Next: 5062605}}, // First Berlin block
+				{5000000, ID{Hash: checksumToBytes(0x757a1c47), Next: 5062605}}, // Last Berlin block
+				{5062605, ID{Hash: checksumToBytes(0xB8C6299D), Next: 0}},       // First London block
+				{6000000, ID{Hash: checksumToBytes(0xB8C6299D), Next: 0}},       // Future London block
+			},
+		},
+		// Sepolia test cases
+		{
+			params.SepoliaChainConfig,
+			params.SepoliaGenesisHash,
+			[]testcase{
+				{0, ID{Hash: checksumToBytes(0xfe3366e7), Next: 1735371}},       // Unsynced, last Frontier, Homestead, Tangerine, Spurious, Byzantium, Constantinople, Petersburg, Istanbul, Berlin and first London block
+				{1735370, ID{Hash: checksumToBytes(0xfe3366e7), Next: 1735371}}, // Last London block
+				{1735371, ID{Hash: checksumToBytes(0xb96cbd13), Next: 0}},       // First MergeNetsplit block
 			},
 		},
 	}
@@ -165,8 +186,6 @@ func TestValidation(t *testing.T) {
 		{588888888, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 588888888}, ErrLocalIncompatibleOrStale},
 
 		// A node built before Istanbul moved to Miche still announces Petersburg at 100,000,000.
-		// Miche was already a fork block, so its fork ID matches until 100,000,000: it is cut off
-		// by invalid blocks from 6,300,000 on, not by the fork ID.
 		{16800001, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 100000000}, nil},
 		{100000000, ID{Hash: checksumToBytes(0x0b9b3d84), Next: 100000000}, ErrLocalIncompatibleOrStale},
 		{8399999, ID{Hash: checksumToBytes(0xfeca00ef), Next: 8399999}, ErrLocalIncompatibleOrStale},
@@ -179,46 +198,29 @@ func TestValidation(t *testing.T) {
 	}
 }
 
-// TestTestnetForks checks that the VirBiCoin Testnet has a single fork block, 1,000
-// (Petersburg and Istanbul). open-virbicoin gathers the same list from its
-// virbicoin-testnet chainspec (it counts the reward steps only on chain 329), so a
-// reward-reduction block set on the testnet config would split the two clients.
 func TestTestnetForks(t *testing.T) {
 	if have, want := gatherForks(params.VirbicoinTestnetChainConfig), []uint64{1000}; !reflect.DeepEqual(have, want) {
 		t.Errorf("testnet fork blocks mismatch: have %v, want %v", have, want)
 	}
 }
 
-// TestTestnetValidation tests that a VirBiCoin Testnet node validates remote fork IDs
-// before and after the Petersburg and Istanbul block (1,000).
 func TestTestnetValidation(t *testing.T) {
 	tests := []struct {
 		head uint64
 		id   ID
 		err  error
 	}{
-		// Before block 1,000: peers on the genesis rules, with or without the fork announced.
 		{0, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 1000}, nil},
 		{999, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 1000}, nil},
 		{999, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 0}, nil},
-
-		// A remote peer already past block 1,000 while the local node is still syncing.
 		{999, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}, nil},
-
-		// From block 1,000 on: peers past the fork, and peers still syncing towards it.
 		{1000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}, nil},
 		{2000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 0}, nil},
 		{1000, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 1000}, nil},
-
-		// A peer that does not know the fork at 1,000 is stale once the local node passed it.
 		{1000, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 0}, ErrRemoteStale},
 		{2000, ID{Hash: checksumToBytes(0xca0bfaa5), Next: 0}, ErrRemoteStale},
-
-		// A peer that counted the mainnet reward steps as forks splits off at the first one.
 		{4199999, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 4200000}, nil},
 		{4200000, ID{Hash: checksumToBytes(0x0b1f6a26), Next: 4200000}, ErrLocalIncompatibleOrStale},
-
-		// Mainnet peers are rejected.
 		{0, ID{Hash: checksumToBytes(0xf5da9347), Next: 4200000}, ErrLocalIncompatibleOrStale},
 		{1000, ID{Hash: checksumToBytes(0xfeca00ef), Next: 8400000}, ErrLocalIncompatibleOrStale},
 	}
@@ -228,7 +230,6 @@ func TestTestnetValidation(t *testing.T) {
 			t.Errorf("test %d: validation error mismatch: have %v, want %v", i, err, tt.err)
 		}
 	}
-	// The static filter (head 0) used by node-list tools accepts fresh testnet peers.
 	if err := NewStaticFilter(params.VirbicoinTestnetChainConfig, params.TestnetGenesisHash)(NewID(params.VirbicoinTestnetChainConfig, params.TestnetGenesisHash, 0)); err != nil {
 		t.Errorf("static testnet filter rejected a fresh testnet node: %v", err)
 	}
@@ -242,7 +243,7 @@ func TestEncoding(t *testing.T) {
 		want []byte
 	}{
 		{ID{Hash: checksumToBytes(0), Next: 0}, common.Hex2Bytes("c6840000000080")},
-		{ID{Hash: checksumToBytes(0xdeadbeef), Next: 0xBADDCAFE}, common.Hex2Bytes("ca84deadbeef84baddcafe")},
+		{ID{Hash: checksumToBytes(0xdeadbeef), Next: 0xBADDCAFE}, common.Hex2Bytes("ca84deadbeef84baddcafe,")},
 		{ID{Hash: checksumToBytes(math.MaxUint32), Next: math.MaxUint64}, common.Hex2Bytes("ce84ffffffff88ffffffffffffffff")},
 	}
 	for i, tt := range tests {

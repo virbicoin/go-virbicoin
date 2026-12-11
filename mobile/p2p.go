@@ -16,7 +16,7 @@
 
 // Contains wrappers for the p2p package.
 
-package gvbc
+package geth
 
 import (
 	"errors"

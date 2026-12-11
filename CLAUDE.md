@@ -5,13 +5,13 @@
 
 ## プロジェクト概要
 
-go-virbicoin は VirBiCoin プロトコルの公式 Go 実装です。go-ethereum（1.9.x 系）の
+go-virbicoin は VirBiCoin プロトコルの公式 Go 実装です。go-ethereum（v1.10.26）の
 フォークであり、メインコマンドは `gvbc`（VirBiCoin クライアント、アップストリームの
 `geth` に相当）です。
 
 - モジュールパス: `github.com/virbicoin/go-virbicoin`
 - メインエントリポイント: `./cmd/gvbc`
-- Go バージョン: `go 1.24.0` / `toolchain go1.26.4`（`go.mod` を参照）
+- Go バージョン: `go 1.26.0` / `toolchain go1.27.5`（`go.mod` を参照）
 
 ## ビルドと主要コマンド
 
@@ -125,7 +125,7 @@ goreleaser release --skip=validate --clean
 
 ### サイクル
 
-1. **開発フェーズ**: `main` は `vX.Y.Z` + `"unstable"`（例: v1.9.39 unstable）
+1. **開発フェーズ**: `main` は `vX.Y.Z` + `"unstable"`（例: v1.10.27 unstable）
 2. **リリース時**: `release/X.Y` へ `main` を取り込み、`"unstable"` → `"stable"` に
    変更してタグ付け・GoReleaser で公開
 3. **リリース後**: `main` のパッチ番号を +1 して次の開発サイクルへ
@@ -156,6 +156,8 @@ release/X.Y の stable 化コミットと main のパッチ番号更新は、ど
 
 継続的インテグレーションは GitHub Actions（`.github/workflows/go.yml`）で実行され
 ます。レガシーの AppVeyor / CircleCI / Travis 設定は削除済みです。
+`go vet` は `./...` 全体を、`go test` は選んだパッケージを流します（Ethereum の値を
+決め打ちした上流の試験は VirBiCoin では落ちるため。飛ばす試験はワークフローに名前で書く）。
 
 ## 言語ポリシー
 

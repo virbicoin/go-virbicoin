@@ -1,3 +1,7 @@
+// The sample tests seed math/rand's global source to get fixed samples. With go 1.24 or
+// later in go.mod, rand.Seed does nothing unless randseednop=0.
+//go:debug randseednop=0
+
 package metrics
 
 import (

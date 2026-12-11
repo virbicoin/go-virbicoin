@@ -28,7 +28,6 @@ import (
 	"github.com/virbicoin/go-virbicoin/common"
 	"github.com/virbicoin/go-virbicoin/core"
 	"github.com/virbicoin/go-virbicoin/core/forkid"
-	"github.com/virbicoin/go-virbicoin/core/rawdb"
 	"github.com/virbicoin/go-virbicoin/core/types"
 	"github.com/virbicoin/go-virbicoin/p2p"
 	"github.com/virbicoin/go-virbicoin/p2p/enode"
@@ -100,7 +99,7 @@ type fakeChain struct{}
 
 func (f *fakeChain) Config() *params.ChainConfig { return params.MainnetChainConfig }
 func (f *fakeChain) Genesis() *types.Block {
-	return core.DefaultGenesisBlock().ToBlock(rawdb.NewMemoryDatabase())
+	return core.DefaultGenesisBlock().ToBlock()
 }
 func (f *fakeChain) CurrentHeader() *types.Header { return &types.Header{Number: big.NewInt(10000000)} }
 

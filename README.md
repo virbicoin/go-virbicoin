@@ -30,7 +30,7 @@
   <a href="https://pkg.go.dev/github.com/virbicoin/go-virbicoin">
     <img src="https://img.shields.io/badge/Go_Reference-pkg.go.dev-007D9C?style=flat-square&logo=go&logoColor=white" alt="Go Reference">
   </a>
-  <img src="https://img.shields.io/badge/Go-≥1.24-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go">
+  <img src="https://img.shields.io/badge/Go-≥1.26-00ADD8?style=flat-square&logo=go&logoColor=white" alt="Go">
   <img src="https://img.shields.io/badge/License-LGPL--3.0-blue?style=flat-square" alt="License: LGPL-3.0">
 </p>
 
@@ -43,7 +43,7 @@ archives are published at https://github.com/virbicoin/go-virbicoin/releases/.
 
 For prerequisites and detailed build instructions please read the [Installation Instructions](https://github.com/virbicoin/go-virbicoin/wiki/Installing-Gvbc).
 
-Building `gvbc` requires both a Go (version 1.24 or later) and a C compiler. You can install
+Building `gvbc` requires both a Go (version 1.26 or later) and a C compiler. You can install
 them using your favourite package manager. Once the dependencies are installed, run
 
 ```shell
@@ -77,21 +77,20 @@ Going through all the possible command line flags is out of scope here (please c
 but we've enumerated a few common parameter combos to get you up to speed quickly
 on how you can run your own `gvbc` instance.
 
-### Full node on the main Ethereum network
+### Full node on the main VirBiCoin network
 
-By far the most common scenario is people wanting to simply interact with the Ethereum
-network: create accounts; transfer funds; deploy and interact with contracts. For this
-particular use-case the user doesn't care about years-old historical data, so we can
-fast-sync quickly to the current state of the network. To do so:
+By far the most common scenario is people wanting to simply interact with the VirBiCoin
+network: create accounts; transfer funds; deploy and interact with contracts. To do so:
 
 ```shell
 $ gvbc console
 ```
 
 This command will:
- * Start `gvbc` in fast sync mode (default, can be changed with the `--syncmode` flag),
-   causing it to download more data in exchange for avoiding processing the entire history
-   of the Ethereum network, which is very CPU intensive.
+ * Start `gvbc` in full sync mode (default, can be changed with the `--syncmode` flag),
+   which downloads every block from the genesis block on and executes it to build the
+   current state. The `fast` sync mode of Gvbc 1.9.x is gone: `--syncmode fast` (or
+   `SyncMode = "fast"` in a configuration file) is read as `full`.
  * Start up `gvbc`'s built-in interactive [JavaScript console](https://github.com/virbicoin/go-virbicoin/wiki/JavaScript-Console),
    (via the trailing `console` subcommand) through which you can invoke all official [`web3` methods](https://web3js.readthedocs.io/en/)
    as well as `gvbc`'s own [management APIs](https://github.com/virbicoin/go-virbicoin/wiki/JSON-RPC-Server).
@@ -126,62 +125,14 @@ The Rust client joins the same network with `ovbc --chain testnet`. Public servi
 local `gvbc --testnet` miner and an `ovbc --chain virbicoin-testnet` node on 127.0.0.1 and
 checks that both clients agree on the genesis block, the fork ID and the mined blocks.
 
-### A Full node on the Görli test network
-
-Transitioning towards developers, if you'd like to play around with creating Ethereum
-contracts, you almost certainly would like to do that without any real money involved until
-you get the hang of the entire system. In other words, instead of attaching to the main
-network, you want to join the **test** network with your node, which is fully equivalent to
-the main network, but with play-Ether only.
-
-```shell
-$ gvbc --goerli console
-```
-
-The `console` subcommand has the exact same meaning as above and they are equally
-useful on the testnet too. Please, see above for their explanations if you've skipped here.
-
-Specifying the `--goerli` flag, however, will reconfigure your `gvbc` instance a bit:
-
- * Instead of connecting the main Ethereum network, the client will connect to the Görli
-   test network, which uses different P2P bootnodes, different network IDs and genesis
-   states.
- * Instead of using the default data directory (`~/.virbicoin` on Linux for example), `gvbc`
-   will nest itself one level deeper into a `goerli` subfolder (`~/.virbicoin/goerli` on
-   Linux). Note, on OSX and Linux this also means that attaching to a running testnet node
-   requires the use of a custom endpoint since `gvbc attach` will try to attach to a
-   production node endpoint by default, e.g.,
-   `gvbc attach <datadir>/goerli/gvbc.ipc`. Windows users are not affected by
-   this.
-
 *Note: Although there are some internal protective measures to prevent transactions from
-crossing over between the main network and test network, you should make sure to always
+crossing over between the main network and the testnet, you should make sure to always
 use separate accounts for play-money and real-money. Unless you manually move
 accounts, `gvbc` will by default correctly separate the two networks and will not make any
 accounts available between them.*
 
-### Full node on the Rinkeby test network
-
-Go Ethereum also supports connecting to the older proof-of-authority based test network
-called [*Rinkeby*](https://www.rinkeby.io) which is operated by members of the community.
-
-```shell
-$ gvbc --rinkeby console
-```
-
-### Full node on the Ropsten test network
-
-In addition to Görli and Rinkeby, Gvbc also supports the ancient Ropsten testnet. The
-Ropsten test network is based on the Ethash proof-of-work consensus algorithm. As such,
-it has certain extra overhead and is more susceptible to reorganization attacks due to the
-network's low difficulty/security.
-
-```shell
-$ gvbc --ropsten console
-```
-
-*Note: Ropsten data lives in the `ropsten` subdirectory. Older Gvbc versions stored it in
-`testnet`, which now belongs to the VirBiCoin Testnet (`--testnet`).*
+*Note: The Ethereum test networks of Gvbc 1.9.x (`--goerli`, `--rinkeby`, `--ropsten`)
+are gone.*
 
 ### Configuration
 
@@ -203,7 +154,7 @@ $ gvbc --your-favourite-flags dumpconfig
 
 #### Docker quick start
 
-One of the quickest ways to get Ethereum up and running on your machine is by using
+One of the quickest ways to get VirBiCoin up and running on your machine is by using
 Docker:
 
 ```shell
@@ -212,7 +163,7 @@ docker run -d --name virbicoin-node -v /Users/alice/virbicoin:/root \
            virbicoin/client-go
 ```
 
-This will start `gvbc` in fast-sync mode with a DB memory allowance of 1GB just as the
+This will start `gvbc` in full-sync mode with a DB memory allowance of 1GB just as the
 above command does.  It will also create a persistent volume in your home directory for
 saving your blockchain as well as map the default ports. There is also an `alpine` tag
 available for a slim version of the image.
@@ -248,7 +199,6 @@ HTTP based JSON-RPC API options:
   * `--ws.api` API's offered over the WS-RPC interface (default: `eth,net,web3`)
   * `--ws.origins` Origins from which to accept websockets requests
   * `--ipcdisable` Disable the IPC-RPC server
-  * `--ipcapi` API's offered over the IPC-RPC interface (default: `admin,debug,eth,miner,net,personal,shh,txpool,web3`)
   * `--ipcpath` Filename for IPC socket/pipe within the datadir (explicit paths escape it)
 
 You'll need to use your own programming environments' capabilities (libraries, tools, etc) to
@@ -369,13 +319,13 @@ ones either). To start a `gvbc` instance for mining, run it with all your usual 
 by:
 
 ```shell
-$ gvbc <usual-flags> --mine --miner.threads=1 --etherbase=0x0000000000000000000000000000000000000000
+$ gvbc <usual-flags> --mine --miner.threads=1 --miner.etherbase=0x0000000000000000000000000000000000000000
 ```
 
 Which will start mining blocks and transactions on a single CPU thread, crediting all
-proceedings to the account specified by `--etherbase`. You can further tune the mining
-by changing the default gas limit blocks converge to (`--targetgaslimit`) and the price
-transactions are accepted at (`--gasprice`).
+proceedings to the account specified by `--miner.etherbase`. You can further tune the mining
+by changing the default gas limit blocks converge to (`--miner.gaslimit`) and the price
+transactions are accepted at (`--miner.gasprice`).
 
 ## Contribution
 

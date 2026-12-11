@@ -46,21 +46,28 @@ var (
 	allowedFutureBlockTimeSeconds = int64(15)         // Max seconds from current time allowed for blocks, before they're considered future blocks
 
 	// VirBiCoin reward reduction parameters
-	// Reward decreases by 1 VBC every 2,100,000 blocks (about 11 months at the mainnet average of about 13.4 s per block; there is no target block time)
-	// First reduction at block 4,200,000, then every 2,100,000 blocks
-	// Schedule: 8 -> 7 -> 6 -> 5 -> 4 -> 3 -> 2 -> 1 VBC (minimum 1 VBC)
-	RewardReductionInterval = big.NewInt(2100000) // Reduce reward every 2,100,000 blocks
-	FirstReductionBlock     = big.NewInt(4200000) // First reduction at block 4,200,000
-	MinimumBlockReward      = big.NewInt(1e+18)   // Minimum reward: 1 VBC
-	OneVBC                  = big.NewInt(1e+18)   // 1 VBC in wei
+	RewardReductionInterval = big.NewInt(2100000)
+	FirstReductionBlock     = big.NewInt(4200000)
+	MinimumBlockReward      = big.NewInt(1e+18)
+	OneVBC                  = big.NewInt(1e+18)
 
-	// calcDifficultyMiche is the difficulty adjustment algorithm from the VirBiCoin Miche fork
-	// (block 6,300,000) on: the Constantinople rules without the exponential factor. The fork
-	// removes the difficulty bomb, which would otherwise slow the chain from about block 7,400,000
-	// and keep it from reaching the Celestia fork (10,500,000). Before the fork the bomb adds at most
-	// 2^11 to a difficulty in the billions, so the chain never feels it. open-virbicoin removes it at
-	// the same block (bombDefuseTransition in its chainspec).
+	// calcDifficultyMiche removes the difficulty bomb from block 6,300,000 onward.
 	calcDifficultyMiche = makeDifficultyCalculator(nil)
+
+	// calcDifficultyEip5133 is the difficulty adjustment algorithm as specified by EIP 5133.
+	// It offsets the bomb a total of 11.4M blocks.
+	// Specification EIP-5133: https://eips.ethereum.org/EIPS/eip-5133
+	calcDifficultyEip5133 = makeDifficultyCalculator(big.NewInt(11_400_000))
+
+	// calcDifficultyEip4345 is the difficulty adjustment algorithm as specified by EIP 4345.
+	// It offsets the bomb a total of 10.7M blocks.
+	// Specification EIP-4345: https://eips.ethereum.org/EIPS/eip-4345
+	calcDifficultyEip4345 = makeDifficultyCalculator(big.NewInt(10_700_000))
+
+	// calcDifficultyEip3554 is the difficulty adjustment algorithm as specified by EIP 3554.
+	// It offsets the bomb a total of 9.7M blocks.
+	// Specification EIP-3554: https://eips.ethereum.org/EIPS/eip-3554
+	calcDifficultyEip3554 = makeDifficultyCalculator(big.NewInt(9700000))
 
 	// calcDifficultyEip2384 is the difficulty adjustment algorithm as specified by EIP 2384.
 	// It offsets the bomb 4M blocks from Constantinople, so in total 9M blocks.
@@ -220,15 +227,23 @@ func (ethash *Ethash) VerifyUncles(chain consensus.ChainReader, block *types.Blo
 
 	number, parent := block.NumberU64()-1, block.ParentHash()
 	for i := 0; i < 7; i++ {
-		ancestor := chain.GetBlock(parent, number)
-		if ancestor == nil {
+		ancestorHeader := chain.GetHeader(parent, number)
+		if ancestorHeader == nil {
 			break
 		}
-		ancestors[ancestor.Hash()] = ancestor.Header()
-		for _, uncle := range ancestor.Uncles() {
-			uncles.Add(uncle.Hash())
+		ancestors[parent] = ancestorHeader
+		// If the ancestor doesn't have any uncles, we don't have to iterate them
+		if ancestorHeader.UncleHash != types.EmptyUncleHash {
+			// Need to add those uncles to the banned list too
+			ancestor := chain.GetBlock(parent, number)
+			if ancestor == nil {
+				break
+			}
+			for _, uncle := range ancestor.Uncles() {
+				uncles.Add(uncle.Hash())
+			}
 		}
-		parent, number = ancestor.ParentHash(), number-1
+		parent, number = ancestorHeader.ParentHash, number-1
 	}
 	ancestors[block.Hash()] = block.Header()
 	uncles.Add(block.Hash())
@@ -280,24 +295,25 @@ func (ethash *Ethash) verifyHeader(chain consensus.ChainHeaderReader, header, pa
 		return fmt.Errorf("invalid difficulty: have %v, want %v", header.Difficulty, expected)
 	}
 	// Verify that the gas limit is <= 2^63-1
-	cap := uint64(0x7fffffffffffffff)
-	if header.GasLimit > cap {
-		return fmt.Errorf("invalid gasLimit: have %v, max %v", header.GasLimit, cap)
+	if header.GasLimit > params.MaxGasLimit {
+		return fmt.Errorf("invalid gasLimit: have %v, max %v", header.GasLimit, params.MaxGasLimit)
 	}
 	// Verify that the gasUsed is <= gasLimit
 	if header.GasUsed > header.GasLimit {
 		return fmt.Errorf("invalid gasUsed: have %d, gasLimit %d", header.GasUsed, header.GasLimit)
 	}
-
-	// Verify that the gas limit remains within allowed bounds
-	diff := int64(parent.GasLimit) - int64(header.GasLimit)
-	if diff < 0 {
-		diff *= -1
-	}
-	limit := parent.GasLimit / params.GasLimitBoundDivisor
-
-	if uint64(diff) >= limit || header.GasLimit < params.MinGasLimit {
-		return fmt.Errorf("invalid gas limit: have %d, want %d += %d", header.GasLimit, parent.GasLimit, limit)
+	// Verify the block's gas usage and (if applicable) verify the base fee.
+	if !chain.Config().IsLondon(header.Number) {
+		// Verify BaseFee not present before EIP-1559 fork.
+		if header.BaseFee != nil {
+			return fmt.Errorf("invalid baseFee before fork: have %d, expected 'nil'", header.BaseFee)
+		}
+		if err := misc.VerifyGaslimit(parent.GasLimit, header.GasLimit); err != nil {
+			return err
+		}
+	} else if err := misc.VerifyEip1559Header(chain.Config(), parent, header); err != nil {
+		// Verify the header's EIP-1559 attributes.
+		return err
 	}
 	// Verify that the block number is parent's +1
 	if diff := new(big.Int).Sub(header.Number, parent.Number); diff.Cmp(big.NewInt(1)) != 0 {
@@ -334,6 +350,12 @@ func CalcDifficulty(config *params.ChainConfig, time uint64, parent *types.Heade
 	switch {
 	case config.IsMiche(next):
 		return calcDifficultyMiche(time, parent)
+	case config.IsGrayGlacier(next):
+		return calcDifficultyEip5133(time, parent)
+	case config.IsArrowGlacier(next):
+		return calcDifficultyEip4345(time, parent)
+	case config.IsLondon(next):
+		return calcDifficultyEip3554(time, parent)
 	case config.IsMuirGlacier(next):
 		return calcDifficultyEip2384(time, parent)
 	case config.IsConstantinople(next):
@@ -357,8 +379,7 @@ var (
 	bigMinus99    = big.NewInt(-99)
 )
 
-// makeDifficultyCalculator creates a difficultyCalculator with the given bomb-delay; a nil
-// delay leaves the bomb out (VirBiCoin from the Miche fork on).
+// makeDifficultyCalculator creates a difficultyCalculator with the given bomb-delay.
 // the difficulty is calculated with Byzantium rules, which differs from Homestead in
 // how uncles affect the calculation
 func makeDifficultyCalculator(bombDelay *big.Int) func(time uint64, parent *types.Header) *big.Int {
@@ -510,8 +531,8 @@ func calcDifficultyFrontier(time uint64, parent *types.Header) *big.Int {
 }
 
 // Exported for fuzzing
-var FrontierDifficultyCalulator = calcDifficultyFrontier
-var HomesteadDifficultyCalulator = calcDifficultyHomestead
+var FrontierDifficultyCalculator = calcDifficultyFrontier
+var HomesteadDifficultyCalculator = calcDifficultyHomestead
 var DynamicDifficultyCalculator = makeDifficultyCalculator
 
 // verifySeal checks whether a block satisfies the PoW difficulty requirements,
@@ -613,7 +634,7 @@ func (ethash *Ethash) FinalizeAndAssemble(chain consensus.ChainHeaderReader, hea
 func (ethash *Ethash) SealHash(header *types.Header) (hash common.Hash) {
 	hasher := sha3.NewLegacyKeccak256()
 
-	rlp.Encode(hasher, []interface{}{
+	enc := []interface{}{
 		header.ParentHash,
 		header.UncleHash,
 		header.Coinbase,
@@ -627,7 +648,11 @@ func (ethash *Ethash) SealHash(header *types.Header) (hash common.Hash) {
 		header.GasUsed,
 		header.Time,
 		header.Extra,
-	})
+	}
+	if header.BaseFee != nil {
+		enc = append(enc, header.BaseFee)
+	}
+	rlp.Encode(hasher, enc)
 	hasher.Sum(hash[:0])
 	return hash
 }
@@ -638,38 +663,20 @@ var (
 	big32 = big.NewInt(32)
 )
 
-// calcBlockReward calculates the block reward with gradual reduction schedule.
-// First reduction at block 4,200,000, then every 2,100,000 blocks (about 11 months at the mainnet average of about 13.4 s per block).
-// Reward schedule:
-//   - Block 0 - 4,199,999: 8 VBC
-//   - Block 4,200,000 - 6,299,999: 7 VBC
-//   - Block 6,300,000 - 8,399,999: 6 VBC
-//   - Block 8,400,000 - 10,499,999: 5 VBC
-//   - Block 10,500,000 - 12,599,999: 4 VBC
-//   - Block 12,600,000 - 14,699,999: 3 VBC
-//   - Block 14,700,000 - 16,799,999: 2 VBC
-//   - Block 16,800,000+: 1 VBC (minimum)
+// calcBlockReward calculates the VirBiCoin block reward reduction schedule.
 func calcBlockReward(blockNumber *big.Int) *big.Int {
-	// Before first reduction, return base reward (8 VBC)
 	if blockNumber.Cmp(FirstReductionBlock) < 0 {
 		return new(big.Int).Set(FrontierBlockReward)
 	}
-
-	// Calculate number of reductions since first reduction block
 	blocksSinceFirstReduction := new(big.Int).Sub(blockNumber, FirstReductionBlock)
 	reductions := new(big.Int).Div(blocksSinceFirstReduction, RewardReductionInterval)
-	reductions.Add(reductions, big.NewInt(1)) // Add 1 for the first reduction
-
-	// Cap at minimum 1 VBC (7 reductions max: 8->7->6->5->4->3->2->1)
+	reductions.Add(reductions, big.NewInt(1))
 	if reductions.Cmp(big.NewInt(7)) >= 0 {
 		return new(big.Int).Set(MinimumBlockReward)
 	}
-
-	// Calculate reward: 8 VBC - (reductions * 1 VBC)
 	reward := new(big.Int).Set(FrontierBlockReward)
 	reduction := new(big.Int).Mul(OneVBC, reductions)
 	reward.Sub(reward, reduction)
-
 	return reward
 }
 
@@ -677,9 +684,7 @@ func calcBlockReward(blockNumber *big.Int) *big.Int {
 // reward. The total reward consists of the static block reward and rewards for
 // included uncles. The coinbase of each uncle block is also rewarded.
 func accumulateRewards(config *params.ChainConfig, state *state.StateDB, header *types.Header, uncles []*types.Header) {
-	// Calculate block reward with halving
 	blockReward := calcBlockReward(header.Number)
-
 	// Accumulate the rewards for the miner and any included uncles
 	reward := new(big.Int).Set(blockReward)
 	r := new(big.Int)

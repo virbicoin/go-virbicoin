@@ -16,7 +16,7 @@
 
 // Contains all the wrappers from the params package.
 
-package gvbc
+package geth
 
 import (
 	"encoding/json"
@@ -35,6 +35,15 @@ func MainnetGenesis() string {
 // RopstenGenesis returns the JSON spec to use for the Ropsten test network.
 func RopstenGenesis() string {
 	enc, err := json.Marshal(core.DefaultRopstenGenesisBlock())
+	if err != nil {
+		panic(err)
+	}
+	return string(enc)
+}
+
+// SepoliaGenesis returns the JSON spec to use for the Sepolia test network.
+func SepoliaGenesis() string {
+	enc, err := json.Marshal(core.DefaultSepoliaGenesisBlock())
 	if err != nil {
 		panic(err)
 	}

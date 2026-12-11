@@ -14,9 +14,10 @@
 // You should have received a copy of the GNU Lesser General Public License
 // along with the go-ethereum library. If not, see <http://www.gnu.org/licenses/>.
 
+//go:build !android && !ios
 // +build !android,!ios
 
-package gvbc
+package geth
 
 // clientIdentifier is a hard coded identifier to report into the network.
-var clientIdentifier = "GvbcMobile"
+var clientIdentifier = "GethMobile"

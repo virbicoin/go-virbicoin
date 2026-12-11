@@ -11,10 +11,11 @@ before the problem becomes public.
 Security fixes are released against the latest published version. Always run the
 [most recent release](https://github.com/virbicoin/go-virbicoin/releases/latest).
 
-| Version                 | Supported          |
-| ----------------------- | ------------------ |
-| Latest `v1.9.x` release | :white_check_mark: |
-| Older releases          | :x:                |
+| Version                  | Supported                                               |
+| ------------------------ | ------------------------------------------------------- |
+| Latest `v1.10.x` release | :white_check_mark:                                      |
+| Latest `v1.9.x` release  | :white_check_mark: until the network has moved to v1.10 |
+| Older releases           | :x:                                                     |
 
 `gvbc` and the Rust client
 [`ovbc`](https://github.com/virbicoin/open-virbicoin) implement the same chain,

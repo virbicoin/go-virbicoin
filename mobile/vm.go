@@ -16,7 +16,7 @@
 
 // Contains all the wrappers from the core/types package.
 
-package gvbc
+package geth
 
 import (
 	"errors"

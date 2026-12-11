@@ -5,7 +5,7 @@ Maintainer: {{.Author}}
 Build-Depends: debhelper (>= 8.0.0), {{.GoBootPackage}}
 Standards-Version: 3.9.5
 Homepage: https://virbicoin.github.io/go-virbicoin/
-Vcs-Git: git://github.com/virbicoin/go-virbicoin.git
+Vcs-Git: https://github.com/virbicoin/go-virbicoin.git
 Vcs-Browser: https://github.com/virbicoin/go-virbicoin
 
 Package: {{.Name}}

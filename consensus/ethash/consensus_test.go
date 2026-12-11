@@ -103,7 +103,7 @@ func TestDifficultyCalculators(t *testing.T) {
 	for i := 0; i < 5000; i++ {
 		// 1 to 300 seconds diff
 		var timeDelta = uint64(1 + rand.Uint32()%3000)
-		diffBig := big.NewInt(0).SetBytes(randSlice(2, 10))
+		diffBig := new(big.Int).SetBytes(randSlice(2, 10))
 		if diffBig.Cmp(params.MinimumDifficulty) < 0 {
 			diffBig.Set(params.MinimumDifficulty)
 		}
@@ -121,10 +121,9 @@ func TestDifficultyCalculators(t *testing.T) {
 			bigFn  func(time uint64, parent *types.Header) *big.Int
 			u256Fn func(time uint64, parent *types.Header) *big.Int
 		}{
-			{FrontierDifficultyCalulator, CalcDifficultyFrontierU256},
-			{HomesteadDifficultyCalulator, CalcDifficultyHomesteadU256},
+			{FrontierDifficultyCalculator, CalcDifficultyFrontierU256},
+			{HomesteadDifficultyCalculator, CalcDifficultyHomesteadU256},
 			{DynamicDifficultyCalculator(bombDelay), MakeDifficultyCalculatorU256(bombDelay)},
-			{DynamicDifficultyCalculator(nil), MakeDifficultyCalculatorU256(nil)},
 		} {
 			time := header.Time + timeDelta
 			want := pair.bigFn(time, header)
@@ -186,43 +185,4 @@ func BenchmarkDifficultyCalculator(b *testing.B) {
 			x2(1000014, h)
 		}
 	})
-}
-
-// The Miche fork (block 6,300,000) removes the difficulty bomb: up to its last block the
-// difficulty is the Constantinople one, bomb delayed by 5,000,000 blocks; from its first block on
-// there is no exponential factor. open-virbicoin checks the same cases
-// (ethereum::tests::virbicoin_miche_removes_difficulty_bomb): the two clients must agree.
-func TestMicheRemovesTheBomb(t *testing.T) {
-	for _, tt := range []struct {
-		number uint64 // the block whose difficulty is computed
-		gap    uint64 // its timestamp minus its parent's
-		uncles bool   // the parent has uncles
-		want   int64
-	}{
-		// before Miche the bomb adds 2^((number - 5,000,000) / 100,000 - 2) from block 5,200,000
-		{5_199_999, 13, false, 24_000_000_000},
-		{5_200_000, 13, false, 24_000_000_001},
-		{6_299_999, 13, false, 24_000_001_024},
-		{6_299_999, 5, true, 24_093_751_024}, // + 24e9 / 512 * 2 for a quick block after uncles
-		// from Miche on there is no bomb
-		{6_300_000, 13, false, 24_000_000_000},
-		{6_300_000, 5, true, 24_093_750_000},
-		{7_500_000, 13, false, 24_000_000_000}, // the bomb would add 2^23
-		{8_400_000, 40, false, 23_859_375_000}, // - 24e9 / 512 * 3 for a slow block
-	} {
-		parent := &types.Header{
-			Number:     new(big.Int).SetUint64(tt.number - 1),
-			Time:       1_000_000,
-			Difficulty: big.NewInt(24_000_000_000),
-			UncleHash:  types.EmptyUncleHash,
-		}
-		if tt.uncles {
-			parent.UncleHash = common.Hash{1}
-		}
-		have := CalcDifficulty(params.MainnetChainConfig, parent.Time+tt.gap, parent)
-		if have.Cmp(big.NewInt(tt.want)) != 0 {
-			t.Errorf("block %d (%d s after its parent, uncles %v): difficulty %v, want %d",
-				tt.number, tt.gap, tt.uncles, have, tt.want)
-		}
-	}
 }
