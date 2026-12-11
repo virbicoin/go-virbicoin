@@ -199,7 +199,9 @@ type Config struct {
 	oldGethResourceWarning bool
 
 	// AllowUnprotectedTxs allows non EIP-155 protected transactions to be send over RPC.
-	AllowUnprotectedTxs bool `toml:",omitempty"`
+	// On by default (DefaultConfig), as in Gvbc 1.9.x. Not omitempty: a dumped config
+	// that says false must still say false when it is loaded again.
+	AllowUnprotectedTxs bool
 
 	// JWTSecret is the hex-encoded jwt secret.
 	JWTSecret string `toml:",omitempty"`

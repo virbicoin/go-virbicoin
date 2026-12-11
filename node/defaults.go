@@ -59,6 +59,9 @@ var DefaultConfig = Config{
 	WSPort:              DefaultWSPort,
 	WSModules:           []string{"net", "web3"},
 	GraphQLVirtualHosts: []string{"localhost"},
+	// Gvbc 1.9.x took transactions signed without a chain id (pre-EIP-155) over RPC and had
+	// no switch for it. Keep taking them; --rpc.allow-unprotected-txs=false refuses them.
+	AllowUnprotectedTxs: true,
 	P2P: p2p.Config{
 		ListenAddr: ":28329",
 		MaxPeers:   50,
