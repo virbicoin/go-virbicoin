@@ -142,10 +142,27 @@ build/release.sh
 build/release.sh --dry-run
 ```
 
-スクリプトは main ブランチ・クリーンな作業ツリーであることを確認し、release/X.Y への
-main 取り込み → stable 化コミット → タグ push → 既存ドラフト削除 → GoReleaser 実行
-→ main を次パッチ unstable に更新、までを一括で行います。`GITHUB_TOKEN` は
-`~/.gvbc_token.env` から自動で読み込まれます。
+スクリプトは、次をすべて満たすときだけ進みます（満たさなければ何も変えずに止まる。
+`--dry-run` では警告だけ出して手順を最後まで表示する）:
+
+- main ブランチにいて、作業ツリーがクリーン
+- main が GitHub の main（`git ls-remote origin` で読む）とちょうど同じ
+- リリースのタグがまだない（手元にも GitHub にも）。公開したタグは動かさない
+- `params/version.go` の版の 3 つの数がただの数字（コメントに紛れたコマンドを `eval` に渡さない）
+- 引数がないか `--dry-run` だけ（打ち間違いを本番のリリースにしない）
+
+そのうえで、release/X.Y への main 取り込み → stable 化コミット → 既存ドラフト削除 →
+署名付きの注釈タグ（`git tag -s`）を release/X.Y と一緒に push（`--atomic`、強制なし）
+→ GoReleaser 実行 → main を次パッチ unstable に更新、までを一括で行います。コミットも
+`-S` で署名するので、git が署名できる GPG 鍵が要ります。`GITHUB_TOKEN` は
+`~/.gvbc_token.env` から自動で読み込まれ、GitHub の API には curl の標準入力で渡します
+（引数に出さない）。API がエラーを返したら止まります。
+
+GoReleaser が途中で止まったときは、タグと release/X.Y はもう GitHub にあります。
+スクリプトを流し直してもタグがあるので止まります。release/X.Y を取り出して GoReleaser を
+手で流し直し（既存のドラフトがあれば先に消す）、main の版上げを手で行ってください。
+（2026-12-13 まで、スクリプトは origin と比べず、タグを `-f` で打ち直して強制 push し、
+タグは署名のない軽量タグでした。）
 
 release/X.Y の stable 化コミットと main のパッチ番号更新は、どちらも `params/version.go` の
 同じ const ブロックを書き換えるため、main の取り込みはこのファイルで毎回競合します

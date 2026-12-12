@@ -22,7 +22,11 @@
 #
 # Requirements:
 #   - Clean working tree (no uncommitted changes)
-#   - Run from the main branch
+#   - Run from the main branch, and main must be exactly origin/main
+#   - The release tag must not exist yet, locally or on origin: a release never
+#     moves a tag
+#   - A GPG key that git can sign with: the commits are signed (-S) and the
+#     tag is a signed, annotated tag (-s)
 #   - GITHUB_TOKEN must be set (~/.gvbc_token.env is sourced automatically)
 #   - goreleaser must be installed
 #
@@ -33,11 +37,25 @@ cd "$(git rev-parse --show-toplevel)"
 VERSION_FILE="params/version.go"
 REPO="virbicoin/go-virbicoin"
 DRY_RUN=0
-[[ "${1:-}" == "--dry-run" ]] && DRY_RUN=1
+case "$#:${1:-}" in
+  0:) ;;
+  1:--dry-run) DRY_RUN=1 ;;
+  *) printf 'Usage: %s [--dry-run]\n' "$0" >&2; exit 1 ;;
+esac
 
 log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
+warn() { printf '\033[1;33mWarning:\033[0m %s\n' "$*" >&2; }
 err()  { printf '\033[1;31mError:\033[0m %s\n' "$*" >&2; exit 1; }
 run()  { if [[ $DRY_RUN -eq 1 ]]; then printf '   (dry-run) %s\n' "$*"; else eval "$*"; fi; }
+# A condition a real run must meet. A dry run only warns, so it still shows the steps.
+must() { if [[ $DRY_RUN -eq 1 ]]; then warn "$1 A real run stops here."; else err "$1"; fi; }
+
+# GitHub API call. The token reaches curl on stdin, not in its arguments, where
+# other users of the host could read it; -f makes an HTTP error fail the call.
+github_api() {
+  printf 'header = "Authorization: token %s"\n' "$GITHUB_TOKEN" |
+    curl -fsS --config - -X "$1" "https://api.github.com/repos/${REPO}/$2"
+}
 
 # --- Load token ---
 if [[ -z "${GITHUB_TOKEN:-}" && -f "$HOME/.gvbc_token.env" ]]; then
@@ -62,6 +80,10 @@ MAJOR="$(get_field VersionMajor)"
 MINOR="$(get_field VersionMinor)"
 PATCH="$(get_field VersionPatch)"
 META="$(get_field VersionMeta)"
+# The numbers end up in commands below, so they must be plain numbers.
+for n in "$MAJOR" "$MINOR" "$PATCH"; do
+  [[ "$n" =~ ^[0-9]+$ ]] || err "Could not read a plain version number from ${VERSION_FILE} (got: ${MAJOR}.${MINOR}.${PATCH})"
+done
 
 CUR_TAG="v${MAJOR}.${MINOR}.${PATCH}"
 RELEASE_BRANCH="release/${MAJOR}.${MINOR}"
@@ -73,6 +95,19 @@ log "Release branch:  ${RELEASE_BRANCH}"
 NEXT_PATCH=$((PATCH + 1))
 NEXT_TAG="v${MAJOR}.${MINOR}.${NEXT_PATCH}"
 
+# --- The release starts from what is on GitHub, and never moves a tag ---
+# ls-remote only reads origin, so a dry run checks this too.
+remote_main="$(git ls-remote origin refs/heads/main)" || err "Could not read origin (git ls-remote)"
+remote_main="${remote_main%%[[:space:]]*}"
+if [[ "$(git rev-parse main)" != "$remote_main" ]]; then
+  must "main ($(git rev-parse --short main)) is not origin/main (${remote_main:0:9}). Pull, or review and push main first."
+fi
+if git rev-parse -q --verify "refs/tags/${CUR_TAG}" >/dev/null; then
+  must "Tag ${CUR_TAG} already exists locally. If it was never pushed, delete it by hand (git tag -d ${CUR_TAG})."
+fi
+remote_tag="$(git ls-remote origin "refs/tags/${CUR_TAG}")" || err "Could not read origin (git ls-remote)"
+[[ -z "$remote_tag" ]] || must "Tag ${CUR_TAG} is already on origin. A release never moves a published tag."
+
 # Cleanup: always return to main on exit
 cleanup() { git checkout main >/dev/null 2>&1 || true; }
 trap cleanup EXIT
@@ -82,22 +117,29 @@ trap cleanup EXIT
 # (v1.9.40 stopped here). Take main's copy, which step 2 then pins to stable;
 # any other conflict needs a person.
 merge_main() {
-  git merge --no-edit main && return 0
+  git merge --no-edit -S main && return 0
+  # A merge can stop without a conflict (a signing failure, for example), and
+  # then there may be no merge to abort.
+  git rev-parse -q --verify MERGE_HEAD >/dev/null || err "Merging main into ${RELEASE_BRANCH} failed (see the message above)."
   local conflicts
   conflicts="$(git diff --name-only --diff-filter=U)"
   if [[ "$conflicts" != "$VERSION_FILE" ]]; then
     git merge --abort
+    [[ -n "$conflicts" ]] || err "Merging main into ${RELEASE_BRANCH} failed (see the message above)."
     err "Merging main into ${RELEASE_BRANCH} conflicts outside ${VERSION_FILE}: $(echo $conflicts). Merge by hand, push ${RELEASE_BRANCH}, then rerun."
   fi
   log "  ${VERSION_FILE} conflicts as expected; taking main's copy"
   git checkout --theirs "$VERSION_FILE"
   git add "$VERSION_FILE"
-  git commit --no-edit
+  git commit --no-edit -S || { git merge --abort; err "Could not commit the merge of main into ${RELEASE_BRANCH} (see the message above)."; }
 }
 
 # --- 0) Fetch latest ---
 log "[0/6] Fetch the latest from the remote"
 run "git fetch origin --prune"
+if [[ $DRY_RUN -eq 0 && "$(git rev-parse origin/main)" != "$(git rev-parse main)" ]]; then
+  err "main is not origin/main after the fetch. Pull, or review and push main first."
+fi
 
 # --- 1) Prepare release/X.Y and merge main ---
 log "[1/6] Merge main into ${RELEASE_BRANCH}"
@@ -119,36 +161,37 @@ run "sed -i -E 's/(VersionMeta\s*=\s*)\"unstable\"/\\1\"stable\"/' \"$VERSION_FI
 run "gofmt -w \"$VERSION_FILE\""
 run "git add \"$VERSION_FILE\""
 if [[ $DRY_RUN -eq 1 ]] || ! git diff --cached --quiet; then
-  run "git commit -m \"Release ${CUR_TAG}: set VersionMeta to stable\""
+  run "git commit -S -m \"Release ${CUR_TAG}: set VersionMeta to stable\""
 else
   log "  version.go already at ${CUR_TAG} stable after the merge; skipping commit"
 fi
 
-# --- 3) Tag and push ---
-log "[3/6] Create tag ${CUR_TAG} and push it with ${RELEASE_BRANCH}"
-run "git tag -f \"$CUR_TAG\""
-run "git push origin \"$RELEASE_BRANCH\""
-run "git push -f origin \"$CUR_TAG\""
-
-# --- 4) Delete any existing draft for this tag ---
-log "[4/6] Check for and delete an existing draft for this tag"
+# --- 3) Delete any existing draft for this tag ---
+# Before the tag is pushed, so the new draft from step 5 is the only one.
+log "[3/6] Check for and delete an existing draft for ${CUR_TAG}"
 if [[ $DRY_RUN -eq 0 ]]; then
-  RID="$(curl -s -H "Authorization: token $GITHUB_TOKEN" \
-    "https://api.github.com/repos/${REPO}/releases?per_page=10" \
-    | python3 -c "import sys,json
+  releases="$(github_api GET 'releases?per_page=100')" || err "Could not list the releases on GitHub (see the curl error above)"
+  RID="$(CUR_TAG="$CUR_TAG" python3 -c 'import json, os, sys
 for r in json.load(sys.stdin):
-    if r.get('tag_name')=='$CUR_TAG' and r.get('draft'):
-        print(r['id']); break" 2>/dev/null || true)"
-  if [[ -n "${RID:-}" ]]; then
-    curl -s -X DELETE -H "Authorization: token $GITHUB_TOKEN" \
-      "https://api.github.com/repos/${REPO}/releases/$RID" \
-      -w "   Deleted existing draft ($RID): HTTP=%{http_code}\n"
+    if r.get("tag_name") == os.environ["CUR_TAG"] and r.get("draft"):
+        print(r["id"]); break' <<<"$releases")" || err "Could not read the release list from GitHub"
+  if [[ -n "$RID" ]]; then
+    [[ "$RID" =~ ^[0-9]+$ ]] || err "Unexpected release id from GitHub: $RID"
+    github_api DELETE "releases/${RID}" >/dev/null || err "Could not delete the draft ${RID} (see the curl error above)"
+    echo "   Deleted the existing draft (${RID})"
   else
     echo "   No existing draft"
   fi
 else
   echo "   (dry-run) Skipping draft check/delete"
 fi
+
+# --- 4) Tag and push ---
+# A signed, annotated tag; the branch and the tag go up together or not at all,
+# and nothing is forced.
+log "[4/6] Create the signed tag ${CUR_TAG} and push it with ${RELEASE_BRANCH}"
+run "git tag -s \"$CUR_TAG\" -m \"Release ${CUR_TAG}\""
+run "git push --atomic origin \"$RELEASE_BRANCH\" \"refs/tags/${CUR_TAG}\""
 
 # --- 5) Build the draft release with GoReleaser (on release/X.Y) ---
 log "[5/6] Build the ${CUR_TAG} draft with GoReleaser (auto changelog)"
@@ -159,8 +202,9 @@ log "[6/6] Bump main to ${NEXT_TAG} unstable for the next development cycle"
 run "git checkout main"
 run "sed -i -E 's/(VersionPatch\s*=\s*)[0-9]+/\\1${NEXT_PATCH}/' \"$VERSION_FILE\""
 # main is already unstable, so only the patch number changes
+run "gofmt -w \"$VERSION_FILE\""
 run "git add \"$VERSION_FILE\""
-run "git commit -m \"Begin next development cycle: ${NEXT_TAG} unstable\""
+run "git commit -S -m \"Begin next development cycle: ${NEXT_TAG} unstable\""
 run "git push origin main"
 
 log "Done: released ${CUR_TAG} (draft) from ${RELEASE_BRANCH} and bumped main to ${NEXT_TAG} unstable"
