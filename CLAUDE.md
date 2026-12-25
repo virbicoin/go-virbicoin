@@ -60,6 +60,7 @@ CGO と C コンパイラが必要です（secp256k1、leveldb などで使用�
 - ブートノードは `params/bootnodes.go` に記載。
 - ジェネシス設定は `assets/genesis.json` にある。
 - 報酬の減額（Quiche 4.2M〜Lumina 16.8M）は `consensus/ethash` の `calcBlockReward` が定数で計算する。`params/config.go` の `QuicheBlock` などの `*Block` は、フォーク ID（`core/forkid` が `*Block` をすべて数える）と表示のためにある
+- **Quiche の共通ベクトル**: `consensus/ethash/quiche_vectors_test.go` が `consensus/ethash/testdata/quiche_reward_vectors.json`（4,200,000 の 1 つ前・ちょうど・1 つ後に、アンクル 0〜2 個と境目をまたぐアンクルの 14 例。金額は仕様の式から別に計算したもので、クライアントの出力ではない）を `accumulateRewards` に通し、採掘者とアンクルの採掘者の残高を wei まで比べる。同じファイルを `release/1.9`・open-virbicoin・vbc-pool・vbc-explorer の試験も読み、どの試験もファイルの sha256 を固定している。ファイルを変えるときは 5 か所を同じバイト列に差し替え、固定値も直す（書式は prettier のもの。vbc-explorer の `prettier --check` が JSON も見る）。8 VBC と 7 VBC では割り算がすべて割り切れるので、丸めの順番の違いはこのベクトルでは見分けられない
 - **難易度ボム**: Constantinople の式（`makeDifficultyCalculator(5000000)`。ボムは 5,200,000 から効き始める）。**Miche（6,300,000）で取り除く**（2026-12-02 にユーザーが決定。`IsMiche` → `calcDifficultyMiche` = `makeDifficultyCalculator(nil)`。open-virbicoin はチェーンスペックの `bombDefuseTransition: 0x602160`）。残すと 7,400,000 あたりから遅くなり、PoS 移行の Celestia（10,500,000）に届かなかった。Miche より前のボムは最大 2^11 で影響なし。フォーク ID は変わらない（6,300,000 は報酬の境目としてもともとフォーク）。**新しいフォークのブロックを足すときは、open-virbicoin がそのブロックをフォーク ID に数えるかを必ず確かめる**（ovbc はエンジンの `bombDefuseTransition` などを数えない。ずれると gvbc と ovbc のノードが互いに接続を拒む）。テスト `TestMicheRemovesTheBomb` は ovbc の `virbicoin_miche_removes_difficulty_bomb` と同じ値
 - `DurationLimit = 12`（`params/protocol_params.go`）は Frontier の式でしか使われない。コンセンサスの値なので変えない
 
@@ -142,10 +143,27 @@ build/release.sh
 build/release.sh --dry-run
 ```
 
-スクリプトは main ブランチ・クリーンな作業ツリーであることを確認し、release/X.Y への
-main 取り込み → stable 化コミット → タグ push → 既存ドラフト削除 → GoReleaser 実行
-→ main を次パッチ unstable に更新、までを一括で行います。`GITHUB_TOKEN` は
-`~/.gvbc_token.env` から自動で読み込まれます。
+スクリプトは、次をすべて満たすときだけ進みます（満たさなければ何も変えずに止まる。
+`--dry-run` では警告だけ出して手順を最後まで表示する）:
+
+- main ブランチにいて、作業ツリーがクリーン
+- main が GitHub の main（`git ls-remote origin` で読む）とちょうど同じ
+- リリースのタグがまだない（手元にも GitHub にも）。公開したタグは動かさない
+- `params/version.go` の版の 3 つの数がただの数字（コメントに紛れたコマンドを `eval` に渡さない）
+- 引数がないか `--dry-run` だけ（打ち間違いを本番のリリースにしない）
+
+そのうえで、release/X.Y への main 取り込み → stable 化コミット → 既存ドラフト削除 →
+署名付きの注釈タグ（`git tag -s`）を release/X.Y と一緒に push（`--atomic`、強制なし）
+→ GoReleaser 実行 → main を次パッチ unstable に更新、までを一括で行います。コミットも
+`-S` で署名するので、git が署名できる GPG 鍵が要ります。`GITHUB_TOKEN` は
+`~/.gvbc_token.env` から自動で読み込まれ、GitHub の API には curl の標準入力で渡します
+（引数に出さない）。API がエラーを返したら止まります。
+
+GoReleaser が途中で止まったときは、タグと release/X.Y はもう GitHub にあります。
+スクリプトを流し直してもタグがあるので止まります。release/X.Y を取り出して GoReleaser を
+手で流し直し（既存のドラフトがあれば先に消す）、main の版上げを手で行ってください。
+（2026-12-13 まで、スクリプトは origin と比べず、タグを `-f` で打ち直して強制 push し、
+タグは署名のない軽量タグでした。）
 
 release/X.Y の stable 化コミットと main のパッチ番号更新は、どちらも `params/version.go` の
 同じ const ブロックを書き換えるため、main の取り込みはこのファイルで毎回競合します

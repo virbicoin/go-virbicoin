@@ -11,6 +11,9 @@ on:
       - main
       - 'release/**'
 
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Build, vet and test
@@ -32,10 +35,10 @@ jobs:
         ./common/... ./crypto/... ./rlp/... ./trie/...
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Go
-        uses: actions/setup-go@v7
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: '1.27'
 
@@ -48,12 +51,13 @@ jobs:
       - name: Test (consensus and core packages)
         run: go test -count=1 $PKGS
 
-      # The gvbc command as a whole, and VirBiCoin's own defaults in the shared
-      # command line code (cmd/utils) and the sync mode (eth/downloader).
+      # The gvbc command as a whole, and VirBiCoin's own defaults and changes in
+      # the shared command line code (cmd/utils), the sync mode (eth/downloader)
+      # and the work for remote miners (miner).
       - name: Test (cmd/gvbc and VirBiCoin defaults)
         run: |
           go test -count=1 ./cmd/gvbc
-          go test -count=1 -run '^TestVBC' ./cmd/utils ./eth/downloader
+          go test -count=1 -run '^TestVBC' ./cmd/utils ./eth/downloader ./miner
 
       # The core package holds block processing and state transition, so it is
       # worth exercising, but six upstream go-ethereum tests there assert
