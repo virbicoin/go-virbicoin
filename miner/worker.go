@@ -75,6 +75,12 @@ const (
 
 	// staleThreshold is the maximum depth of the acceptable stale block.
 	staleThreshold = 7
+
+	// maxWorkAge is how long remote miners are left with the same work while no new
+	// block arrives. They are told about a work only once: a pool that misses it keeps
+	// mining the previous block, and if nobody else is mining, the chain stops until a
+	// transaction happens to come along.
+	maxWorkAge = time.Minute
 )
 
 // environment is the worker's current environment and holds all of the current state information.
@@ -177,6 +183,8 @@ type worker struct {
 	// non-stop and no real transaction will be included.
 	noempty uint32
 
+	maxWorkAge time.Duration // Shorter in the tests.
+
 	// External functions
 	isLocalBlock func(block *types.Block) bool // Function used to determine whether the specified block is mined by local miner.
 
@@ -206,6 +214,7 @@ func newWorker(config *Config, chainConfig *params.ChainConfig, engine consensus
 		newWorkCh:          make(chan *newWorkReq),
 		taskCh:             make(chan *task),
 		resultCh:           make(chan *types.Block, resultQueueSize),
+		maxWorkAge:         maxWorkAge,
 		exitCh:             make(chan struct{}),
 		startCh:            make(chan struct{}, 1),
 		resubmitIntervalCh: make(chan time.Duration),
@@ -385,6 +394,12 @@ func (w *worker) newWorkLoop(recommit time.Duration) {
 			// If mining is running resubmit a new work cycle periodically to pull in
 			// higher priced transactions. Disable this overhead for pending blocks.
 			if w.isRunning() && (w.chainConfig.Clique == nil || w.chainConfig.Clique.Period > 0) {
+				// Renew the work if the miners have been left with it for too long.
+				if w.chainConfig.Clique == nil && time.Since(time.Unix(timestamp, 0)) >= w.maxWorkAge {
+					timestamp = time.Now().Unix()
+					commit(false, commitInterruptNewHead)
+					continue
+				}
 				// Short circuit if no new transaction arrives.
 				if atomic.LoadInt32(&w.newTxs) == 0 {
 					timer.Reset(recommit)
