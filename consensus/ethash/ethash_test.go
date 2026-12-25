@@ -21,6 +21,7 @@ import (
 	"math/big"
 	"math/rand"
 	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -165,5 +166,24 @@ func TestClosedRemoteSealer(t *testing.T) {
 
 	if res := api.SubmitHashRate(hexutil.Uint64(100), common.HexToHash("a")); res {
 		t.Error("expect to return false when submit hashrate to a stopped ethash")
+	}
+}
+
+// Tests that the dataset has the right size if its file cannot be written. A wrong size
+// makes every correct solution look invalid.
+func TestDatasetWithoutFile(t *testing.T) {
+	file, err := ioutil.TempFile("", "ethash-test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	file.Close()
+	defer os.Remove(file.Name())
+
+	onDisk, inMemory := &dataset{epoch: 0}, &dataset{epoch: 0}
+	inMemory.generate("", 0, false, true)
+	onDisk.generate(filepath.Join(file.Name(), "dag"), 1, false, true) // Not a directory.
+
+	if len(onDisk.dataset) != len(inMemory.dataset) {
+		t.Fatalf("dataset size mismatch: have %d, want %d", len(onDisk.dataset), len(inMemory.dataset))
 	}
 }
